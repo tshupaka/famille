@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arbre généalogique Grèzes-Cauchois</title>
+<meta name="claude:search" content="Arbre généalogique interactif des familles Grèzes et Cauchois, entre le Tarn et la Normandie. Les ancêtres sont reliés par des branches que l'on parcourt du doigt ou à la souris ; on touche une personne pour voir ses dates, son métier et l'acte qui la prouve, et on recentre l'arbre sur elle pour remonter plus haut. Sept générations numérotées selon le système Sosa.">
+<style>
+:root{
+  --bg:#f6f3ee;--ink:#2b2622;--mut:#7a6f66;--line:#d8cec1;--card:#fffdfa;--acc:#7a5c3e;
+  --p1:#2f6b4f;--p2:#9a6b1f;--p4:#8a8178;--p0:#c9c0b4;
+  --cw:152px;--gapx:30px;--gapy:9px;
+}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1714;--ink:#eee8e0;--mut:#a79b90;--line:#453c33;--card:#241f1b;--acc:#c9a37a;--p1:#6fbb93;--p2:#d9a94e;--p4:#8d8278;--p0:#3c352e}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-serif,Georgia,"Times New Roman",serif;-webkit-text-size-adjust:100%}
+a{color:var(--acc)}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 14px}
+.top h1{margin:0;font-size:17px;letter-spacing:-.01em}
+.top .sub{color:var(--mut);font-size:12.5px;margin-top:2px}
+.bar{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;line-height:1.3}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.root-name{font-size:13px;color:var(--mut);margin-left:auto}
+</style>
+<header class="top">
+  <h1>Grèzes &amp; Cauchois</h1>
+  <div class="sub">Ascendance de Mélodie Grèzes — Tarn et Normandie</div>
+  <div class="bar">
+    <button class="btn" id="back" disabled>← Retour</button>
+    <button class="btn" id="home">Mélodie</button>
+    <button class="btn" id="all">Arbre entier</button>
+    <button class="btn" id="progbtn">Avancement</button>
+    <span class="root-name" id="rootname"></span>
+  </div>
+</header>
+
+<style>
+.scroller{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding:18px 14px 10px}
+.tree{display:inline-block;min-width:100%}
+.n{display:flex;align-items:center}
+.up{display:flex;flex-direction:column;margin-left:var(--gapx);position:relative}
+.up>.n{flex:1;position:relative;padding:calc(var(--gapy)/2) 0}
+.up>.n::before{content:'';position:absolute;left:calc(-1*var(--gapx)/2);top:50%;width:calc(var(--gapx)/2);height:2px;background:var(--line)}
+.up>.n::after{content:'';position:absolute;left:calc(-1*var(--gapx)/2);width:2px;background:var(--line)}
+.up>.n:first-child::after{top:50%;height:50%}
+.up>.n:last-child::after{bottom:50%;height:50%}
+.card{position:relative;width:var(--cw);flex:none;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--p0);border-radius:9px;padding:7px 9px;text-align:left;display:block}
+.card.link::after{content:'';position:absolute;right:calc(-1*var(--gapx)/2);top:50%;width:calc(var(--gapx)/2);height:2px;background:var(--line)}
+.card.p1{border-left-color:var(--p1)}.card.p2{border-left-color:var(--p2)}.card.p4{border-left-color:var(--p4)}
+.card.empty{background:transparent;border-style:dashed;color:var(--mut)}
+.card .s{font-size:9.5px;letter-spacing:.09em;color:var(--mut)}
+.card .nm{font-size:13.5px;line-height:1.25;margin:1px 0 2px;font-weight:600}
+.card .dt{font-size:11.5px;color:var(--mut);line-height:1.35}
+.card.sel{outline:2px solid var(--acc);outline-offset:2px}
+.more{position:absolute;right:4px;top:4px;font-size:10px;background:var(--acc);color:#fff;border:0;border-radius:999px;padding:1px 6px;line-height:1.5}
+.sibcol{display:flex;flex-direction:column;position:relative}
+.sib{display:flex;align-items:center;position:relative;padding:calc(var(--gapy)/2) 0}
+.sib::before{content:'';position:absolute;right:calc(-1*var(--gapx)/2);top:50%;width:calc(var(--gapx)/2);height:2px;background:var(--line)}
+.sib::after{content:'';position:absolute;right:calc(-1*var(--gapx)/2);width:2px;background:var(--line)}
+.sib:first-child::after{top:50%;height:50%}
+.sib:last-child::after{bottom:50%;height:50%}
+.sib:not(:first-child):not(:last-child)::after{top:0;height:100%}
+.kidcol{display:flex;flex-direction:column;margin-right:var(--gapx);position:relative}
+.kidcol::after{content:'';position:absolute;right:calc(-1*var(--gapx)/2);top:50%;width:calc(var(--gapx)/2);height:2px;background:var(--line)}
+.kidrow{position:relative;padding:2px 0}
+.kidrow::before{content:'';position:absolute;right:calc(-1*var(--gapx)/2);top:50%;width:calc(var(--gapx)/2);height:2px;background:var(--line)}
+.kidrow::after{content:'';position:absolute;right:calc(-1*var(--gapx)/2);width:2px;background:var(--line)}
+.kidrow:first-child::after{top:50%;height:50%}
+.kidrow:last-child::after{bottom:50%;height:50%}
+.kidrow:not(:first-child):not(:last-child)::after{top:0;height:100%}
+.kidrow:only-child::after{display:none}
+.card.fam{border-left-color:var(--p4);background:transparent}
+.card.fam .cjn{font-size:11px;color:var(--mut);margin-top:2px}
+.card.kid{padding:5px 9px}
+.card.kid .nm{font-size:12.5px;font-weight:500;margin:0}
+.card.kid .dt{font-size:11px}
+.famlbl{font-size:9.5px;letter-spacing:.09em;color:var(--mut)}
+.hint{font-size:12px;color:var(--mut);padding:0 14px 4px}
+</style>
+<div class="scroller" id="scroller"><div class="tree" id="tree"></div></div>
+<p class="hint" id="hint"></p>
+
+<style>
+.leg{display:flex;flex-wrap:wrap;gap:7px;padding:4px 14px 16px}
+.leg span{font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+</style>
+<div class="leg" id="leg">
+  <span><i class="dot" style="background:var(--p1)"></i>Prouvé</span>
+  <span><i class="dot" style="background:var(--p2)"></i>Probable</span>
+  <span><i class="dot" style="background:var(--p4)"></i>Déclaré en famille</span>
+  <span><i class="dot" style="background:var(--p0)"></i>Non trouvé</span>
+</div>
+
+<style>
+.whole{display:none;padding:0 14px 20px}
+.whole.on{display:block}
+.wsum{font-size:13px;color:var(--mut);line-height:1.5;margin:0 0 12px;max-width:62ch}
+.wsum b{color:var(--ink);font-weight:600}
+.wrapw{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.ghead,.grid{display:grid;gap:3px;min-width:640px}
+.ghead{margin-bottom:5px;align-items:end}
+.ghead div{font-size:10.5px;color:var(--mut);line-height:1.3}
+.ghead b{display:block;color:var(--ink);font-size:11.5px;letter-spacing:.12em}
+.col{display:grid}
+.cell{border-radius:4px;border:1px solid var(--line);border-left-width:3px;border-left-color:var(--p0);background:var(--card);overflow:hidden;padding:2px 5px;margin:0;text-align:left;font:inherit;color:inherit;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.cell.p1{border-left-color:var(--p1)}
+.cell.p2{border-left-color:var(--p2)}
+.cell.p4{border-left-color:var(--p4)}
+.cell.void{background:transparent;border-style:dashed;border-left-style:dashed;opacity:.45}
+.cell .cs{font-size:9px;color:var(--mut);letter-spacing:.07em}
+.cell .cn{font-size:10.5px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell.big{justify-content:flex-start;padding-top:7px}
+.cell.big .cn{font-size:12.5px;white-space:normal}
+.cell:not(:disabled):hover{border-color:var(--acc)}
+.cell.tiny{padding:0;border-radius:3px}
+</style>
+<section class="whole" id="whole" aria-label="Vue d’ensemble de l’ascendance">
+  <p class="wsum" id="wsum"></p>
+  <div class="wrapw">
+    <div class="ghead" id="ghead"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<style>
+.prog{display:none;padding:0 14px 60px}
+.prog.on{display:block}
+.prog h2{font-size:15px;letter-spacing:.02em;margin:26px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.psum{font-size:14.5px;line-height:1.5;margin:14px 0 4px}
+.psum b{font-size:19px}
+.gbars{margin-top:14px}
+.gb{display:grid;grid-template-columns:34px 1fr 62px;align-items:center;gap:9px;margin-bottom:7px;font-size:12.5px}
+.gb .gr{color:var(--mut);font-weight:600;letter-spacing:.04em}
+.gb .gt{display:block;height:9px;border-radius:5px;background:rgba(128,110,90,.17);overflow:hidden}
+.gb .gf{display:block;height:9px;background:var(--acc);border-radius:5px;min-width:0}
+.gb .gn{color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.gb.empty .gn{opacity:.5}
+.clos{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:8px;padding:11px 13px;margin-bottom:9px;background:var(--card)}
+.clos .cl-t{font-size:14.5px}
+.clos .cl-s{font-size:10.5px;letter-spacing:.1em;color:var(--mut);display:block;margin-bottom:2px}
+.clos .cl-d{font-size:13px;color:var(--mut);margin-top:4px;line-height:1.45}
+.todo{border:1px solid var(--line);border-radius:8px;padding:11px 13px;margin-bottom:9px;background:var(--card)}
+.todo .tt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.todo .tn{font-size:14.5px}
+.todo .ts{font-size:10.5px;letter-spacing:.08em;color:var(--mut);font-variant-numeric:tabular-nums}
+.todo .tw{font-size:13px;color:var(--mut);margin-top:5px;line-height:1.45}
+.todo .to{font-size:11.5px;margin-top:7px;color:var(--acc)}
+.tag{display:inline-block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
+.tag.piste{border-color:var(--acc);color:var(--acc)}
+.pnote{font-size:13px;color:var(--mut);line-height:1.5;margin:10px 0 0}
+.wins{font-size:13.5px;line-height:1.6;margin:10px 0 0;padding-left:18px}
+.wins li{margin-bottom:4px}
+</style>
+
+<section class="prog" id="prog" aria-label="Avancement de la recherche"></section>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20;display:none}
+.sheet.open{display:block}
+.veil{position:absolute;inset:0;background:rgba(20,16,12,.45)}
+.panel{position:absolute;left:0;right:0;bottom:0;max-height:82vh;overflow-y:auto;background:var(--card);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:16px 18px calc(22px + env(safe-area-inset-bottom))}
+@media(min-width:760px){.panel{left:auto;top:0;bottom:0;width:390px;max-height:none;border-radius:0;border-left:1px solid var(--line);border-top:0}}
+.panel .s{font-size:10.5px;letter-spacing:.1em;color:var(--mut)}
+.panel h2{margin:3px 0 2px;font-size:21px;line-height:1.2}
+.panel .job{color:var(--mut);font-size:14px;margin-bottom:12px}
+.panel dl{margin:0;font-size:14.5px}
+.panel dt{color:var(--mut);font-size:11px;letter-spacing:.05em;text-transform:uppercase;margin-top:10px}
+.panel dd{margin:1px 0 0}
+.panel .note{margin-top:12px;font-size:13.5px;color:var(--mut);line-height:1.45}
+.panel .acts{margin-top:14px;font-size:13px;line-height:1.5;border-top:1px solid var(--line);padding-top:12px}
+.panel .acts b{color:var(--acc)}
+.pbar{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.close{position:absolute;right:12px;top:12px;background:none;border:0;font-size:22px;line-height:1;color:var(--mut);padding:4px 8px}
+</style>
+<div class="sheet" id="sheet">
+  <div class="veil" id="veil"></div>
+  <div class="panel" id="panel" role="dialog" aria-modal="true" aria-label="Fiche"></div>
+</div>
+
+<style>
+.docs{padding:0 14px 60px;max-width:760px}
+.docs details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:10px}
+.docs summary{cursor:pointer;font-size:15px;font-weight:600}
+.docs p,.docs li{font-size:13.5px;line-height:1.55;color:var(--ink)}
+.docs ol,.docs ul{padding-left:19px;margin:8px 0 0}
+.docs b{color:var(--acc)}
+.foot{font-size:12px;color:var(--mut);line-height:1.5;margin-top:14px}
+</style>
+<div class="docs" id="docs">
+  <details>
+    <summary>Les actes lus</summary>
+    <div id="actlist"></div>
+  </details>
+  <details>
+    <summary>Ce qui bloque</summary>
+    <p><b>Jacqueline Andrieu (Sosa 5)</b> — son acte de naissance, à Salvagnac en 1923, est dans un registre qui court jusqu'en 1932 : le Tarn ne diffuse en ligne que les registres clos depuis plus de cent ans. Deux voies : son acte de décès à Rabastens (6 février 2025, acte n° 8), librement communicable et nommant les parents ; ou son acte de mariage avec Maurice Grèzes, vers 1945-1952.</p>
+    <p><b>L'année de naissance d'André Georges Cauchois</b> — l'acte de 1908 donne « le douze avril mil huit cent quatre-vingt… » et la fin du millésime disparaît dans la reliure. Son âge impose 1884.</p>
+    <p><b>Le mariage de Jean Baptiste Grèzes et Marie Ravaille</b> — absent de la table décennale de Rabastens 1853-1862, qui ne porte qu'un seul mariage Grèzes sans rapport. À chercher dans les communes voisines, probablement celle de l'épouse.</p>
+  </details>
+  <details>
+    <summary>Les prochains actes à chercher</summary>
+    <ol>
+      <li><b>Mariage Félix Albert Cauchois × Léonie Levavasseur, Vascœuil (Eure), 16 novembre 1875</b> — AD Eure. La piste la plus directe : Sosa 50 et 51, et confirmation des Sosa 48-49.</li>
+      <li>Acte de décès de Jacqueline Andrieu — mairie de Rabastens, 6 février 2025, acte n° 8. Sosa 10 et 11.</li>
+      <li>Naissance de Félix Albert Cauchois, Rouen, 22 février 1846 — AD Seine-Maritime.</li>
+      <li>Dossier de Légion d'honneur d'André Georges Cauchois — base Léonore.</li>
+      <li>Mariage Ferdinand Coutan × Marie Marthe Cuel, avant décembre 1887, au Tréport ou à Rouen — Sosa 52 à 55.</li>
+      <li>Sosa 46 et 47, les parents d'Euphrasie Céleste Bousquier. Le <b>mariage</b> de ses parents, antérieur à décembre 1885 et postérieur à 1880, les nommera tous les deux. Les dix communes du canton ont été dépouillées — Coufouleux, Saint-Sulpice-la-Pointe, Rabastens, Lisle-sur-Tarn, Mézens, Giroussens, Saint-Lieux-lès-Lavaur, Roquemaure, Loupiac, Grazac — sans le trouver. Le mariage a donc eu lieu ailleurs. La voie la plus sûre devient <b>l'acte de décès d'Euphrasie Céleste, à demander à la mairie de Coufouleux</b> : il nommera ses parents.</li>
+      <li><b>Mariage Robert André Lefèvre × Marie Virginie Aimée Cauchois</b>, avant octobre 1808 — tables décennales de Bernay 1793-1802 puis 1803-1812 (AD Eure, 8 Mi 390). Donnerait les <b>Sosa 196 à 199</b> et, par la mère, l'origine des Cauchois.</li>
+      <li><b>Naissance de Louis Toussaint Cauchois, Le Havre, 1ᵉʳ novembre 1789</b> — registre paroissial ou état civil du Havre. Confirmerait les Sosa 96-97 et fermerait la branche sur la Révolution.</li>
+      <li><b>Acte de décès de Marie Virginie Aimée Cauchois (Sosa 99)</b>, après mai 1840, à Grand-Camp ou à Bernay — il nommerait ses parents et trancherait l'hypothèse Nicolas Thomas Cauchois × Marie Catherine Flanque. La table décennale de Grand-Camp couvre 1792-1902 en 79 vues : c'est la voie la plus courte.</li>
+      <li><b>Mariage Robert André Lefèvre × Marie Virginie Aimée Cauchois</b>, avant octobre 1808 — Sosa 196 à 199. <b>Pas à Bernay</b> : les deux décennies 1792-an X et an XI-1812 y ont été dépouillées sans résultat. Pas davantage à Grand-Camp entre 1792 et l'an X. Restent la décennie an XI-1812 de Grand-Camp, puis les tables cantonales de l'arrondissement de Bernay.</li>
+      <li>Naissance de Léonie Levavasseur (Vascœuil, 12 juillet 1855), qui donnera l'âge et l'origine des Sosa 50-51 — AD Eure, registre antérieur à 8 Mi 5706.</li>
+      <li>Sosa 88 à 91 : le mariage de Pierre Bousquet et de Marguerite Vialar, avant 1851, à Coufouleux ou dans la commune de l'épouse.</li>
+      <li>Mariage Léon Harmel × Jeanne Gabrielle Harmel, vers 1852-1853, peut-être à Rethel (Ardennes) — Sosa 56 à 59.</li>
+      <li>Mariage Joseph Albert Harmel × Virginie Saucourt, avant décembre 1876, peut-être à Warmeriville — Sosa 60 à 63. Leurs actes de décès à Warmeriville sont en ligne et donneraient aussi leur filiation.</li>
+      <li>Mariage Émile Boulzes × Élisabeth Maury, avant septembre 1898 — Sosa 36 à 39.</li>
+      <li>Mariage Gabriel Vaysse × Rose Delavet, Rabastens — Sosa 68 à 71.</li>
+    </ol>
+  </details>
+  <p class="foot">Sources : Archives départementales du Tarn (Rabastens, Salvagnac, Coufouleux, Montdurausse — état civil, recensements, registres matricules) ; Archives municipales de Rouen (état civil 1901-1950) ; Archives départementales de la Seine-Maritime (Rouen jusqu'en 1900) ; Archives départementales de l'Aisne (La Capelle) ; Archives départementales de la Marne (Warmeriville) ; Archives départementales de la Mayenne (Chantrigné) ; fichier des décès de l'INSEE. Aucun arbre publié par un tiers n'a été retenu comme preuve.<br>État au 26 décembre 2026.</p>
+</div>
+
+<script>
+const ACT = {
+ A:"Naissance n° 9 de 1923, Rabastens, acte du 6 février. Maurice Pierre Grèzes, né le 4 février à midi, quartier de Mareuse, fils de Clément Jean Grèzes et de Marie Anna Boulzes. Témoins : Alfred Malet et Guillaume Cabatut, gardes champêtres. AD Tarn, 4 E 220/46, vue 5/52.",
+ B:"Mariage n° 3 de 1921, Rabastens, 27 janvier, 3 h du soir. Nomme les quatre parents : Gabriel Grèzes et feue Ambroisine Vaysse ; Émile Boulzes et Élisabeth Maury. Contrat reçu le 10 janvier 1921 par Me Étienne Ébrard, notaire à Rabastens. AD Tarn, 4 E 220/42, vue 2/58.",
+ C:"Naissance n° 13 de 1889, Rabastens. Clément Jean Grèzes, né le 10 février à 9 h du matin. Père : Gabriel Grèzes, 26 ans, métayer à Bousteix. Mention marginale du mariage de 1921. AD Tarn, 4 E 220/36, vue 5.",
+ D:"Mariage n° 6 de 1888, Rabastens, 4 février. Gabriel Grèzes, fils de Jean Baptiste Grèzes et de Marie Ravaille ; Ambroisine Vaysse, 21 ans, fille de Gabriel Vaysse et de Rose Delavet. Les quatre parents présents et consentants. AD Tarn, 4 E 220/34, vue 7/33.",
+ E:"Mariage n° 24066 de 1940, Rouen, 29 novembre, 17 heures. Acte dactylographié. Pierre André Édouard Cauchois, employé, 50 rue Verte, fils d'André Georges Cauchois, docteur en médecine, et d'Hélène Marie Céline Coutan ; Marie Harmel, née à La Capelle (Aisne), domiciliée à Chantrigné (Mayenne), fille de feu Maurice Harmel et de Marguerite Harmel, sa veuve. Pas de contrat de mariage. Archives municipales de Rouen, 2E502, vue 58/87.",
+ F:"Mariage n° 886 de 1908, Rouen, mardi 20 octobre. André Georges Cauchois, docteur en médecine, 54 rue Verte, fils majeur de Félix Albert Cauchois, décédé à Rouen le 20 juillet 1895, et de Léonie Clémence Levavasseur, rentière à Mont-Saint-Aignan ; Hélène Marie Céline Coutan, née au Tréport le 22 décembre 1887, fille mineure de Ferdinand Marie Édouard Coutan, docteur en médecine, et de Marie Marthe Cuel. Archives municipales de Rouen, 2E400, vues 61-62/263.",
+ G:"Naissance n° 74 de 1862, Rabastens, 28 août à 11 h du matin. Jean Baptiste Grèzes, 34 ans, cultivateur à Sapiac, présente un enfant né le jour même à 8 h, de lui et de Marie Ravaille, 28 ans, son épouse, prénommé Gabriel. L'acte n° 75 suivant, même jour à 8 h 30, est celui de son frère jumeau Henri. AD Tarn, 4 E 220/11, vue 27/43.",
+ H:"Décès n° 1446 de 1895, Rouen, acte du 22 juillet. Félix Albert Cauchois, pharmacien, décédé le 20 à 10 h du soir, 2 rue d'Alsace, 49 ans, né à Rouen le 22 février 1846, fils de feu Louis Toussaint Cauchois et d'Élisa Louise Caroline Lefebure, époux de Léonie Clémence Levavasseur, mariés à Vascœuil (Eure) le 16 novembre 1875. Déclarants : Émile Clément Gallier, propriétaire à Vascœuil, beau-frère ; Léon Lesourd, droguiste à Rouen, ami. AD Seine-Maritime, 4 E 12199, vue 69/193.",
+ I:"Recensement de Salvagnac, 1936, hameau de Braguets, maison n° 217, ménage n° 186, individus 545 à 551 : Andrieu Albert, 1877, Salvagnac, chef, propriétaire exploitant ; Andrieu Marguerite, 1888, Couffouleux, épouse ; Andrieu Jacques, 1909, Salvagnac, fils, cultivateur ; Andrieu Jacqueline, 1923, Salvagnac, fille ; Andrieu Marie Louise, 1909, Lisle, belle-fille ; Andrieu Marguerite, 1933, Salvagnac, petite-fille ; Andrieu Renée, 1935, Salvagnac, petite-fille. AD Tarn, 6M3_111_276_01, vue 20. Les années de naissance d'un recensement sont déclaratives : celles d'Albert et de Marguerite sont démenties par les actes J et K.",
+ J:"Naissance n° 14 de 1878, Salvagnac, acte du 17 avril à 5 h du soir. Est comparu Jean Prosper Andrieu, 26 ans, propriétaire cultivateur, demeurant aux Bragards, lequel nous a présenté un enfant du sexe masculin né ce jourd'hui à 4 h du matin, en sa maison d'habitation, de lui déclarant et de Marie Albertine Lucie Gary, 26 ans, son épouse, sans profession, auquel il a déclaré vouloir donner les prénoms d'Albert André. Témoins : Siméon Garrigues, 54 ans, propriétaire ; Charles Rossignol, 48 ans, chapelier. Mentions marginales : mariage à Coufouleux le 7 septembre 1907 avec Bousquet Noëlie Jeanne ; décès le 1ᵉʳ mai 1959. AD Tarn, 4 E 276/9, vue 34/42.",
+ K:"Mariage n° 9 de 1907, Coufouleux (Tarn), 7 septembre à 4 h du soir. Albert André Andrieu, propriétaire, domicilié aux Bragards, commune de Salvagnac, où il est né le 17 avril 1878, fils légitime et majeur de Prosper Andrieu, 55 ans, régisseur de biens, et de Marie Lucie Gary, sans profession, 55 ans, tous deux domiciliés aux Bragards, présents et consentants ; et demoiselle Noëlie Jeanne Marguerite Bousquet, sans profession, 21 ans, domiciliée à La Baille, quartier de Saint-Victor, commune de Coufouleux, où elle est née le 5 décembre 1885, fille légitime et majeure de Henri Pascal Bousquet, propriétaire, et d'Euphrasie Céleste Bousquié, sans profession, 42 ans, tous deux domiciliés à La Baille, présents et consentants. AD Tarn, 4 E 70/12, vues 43-44/46.",
+ L:"Naissance n° 63 de 1911, La Capelle (Aisne), acte du lundi 4 septembre à 11 h du matin. A comparu Maurice Marie Félix Julien Léon Alphonse Harmel, 42 ans, brasseur, domicilié à La Capelle, lequel nous a présenté un enfant du sexe féminin né en sa demeure le vendredi 1ᵉʳ septembre courant à 8 h et demie du soir, de lui déclarant et de Marguerite Marie Joseph Harmel, 34 ans, son épouse, sans profession, auquel enfant il a été donné le prénom de Marie. Témoins : Pierre Agerin (lecture incertaine), 57 ans, appariteur, et Honoré Ducrot, 65 ans. Mention marginale : mariée le 29 novembre 1940 à Rouen avec Cauchois Pierre André Édouard. AD Aisne, 1 E 429/24, vue 164/182.",
+ M:"Mariage n° 8 de 1898, Warmeriville (Marne), canton de Bourgogne, arrondissement de Reims, acte du 13 mai à une heure du soir, devant Harmel Félix, adjoint le plus ancien faisant fonction de maire — un frère du marié. Ont comparu : Harmel Maurice Marie Félix Julien Léon Alphonse, 28 ans, brasseur, domicilié à La Capelle (Aisne), né à Warmeriville le 31 juillet 1869, fils majeur de Harmel Pierre Louis Prosper Léon, 69 ans, filateur, domicilié au Val-des-Bois, commune de Warmeriville, et de défunte Harmel Jeanne Gabrielle, décédée à Warmeriville le 16 octobre 1870 ; et demoiselle Harmel Marguerite Marie Joseph, 21 ans, sans profession, domiciliée à Warmeriville où elle est née le 25 décembre 1876, fille mineure de Harmel Joseph Albert, 55 ans, filateur, et de défunte Saucourt Virginie, décédée à Warmeriville le 26 février 1890. Les deux pères présents et consentants. AD Marne, 2 E 783/15, vues 390-391/600.",
+ R:"Mariage n° 25 de 1875, Vascœuil (Eure), canton de Lyons-la-Forêt, acte du 16 novembre 1875 à onze heures du matin. « Acte de mariage de Félix Albert Cauchois, pharmacien, né à Rouen, Seine-Inférieure, le vingt-deux février mil huit cent quarante-six et y demeurant, rue Ernest Leroy n° 2, fils majeur de feu Louis Toussaint Cauchois, décédé à Rouen le treize septembre mil huit cent cinquante-neuf, et de Élisa Louise Caroline Lefebvre, son épouse, rentière, demeurant à Paris, ici présente et consentant au mariage ; et demoiselle Léonie Clémence Levavasseur, sans profession, née en cette commune le douze juillet mil huit cent cinquante-cinq et y demeurant, fille mineure de Prosper Ferdinand Levavasseur, maître charpentier, et de Éléonie Geffroy, son épouse, sans profession, demeurant avec son mari en cette commune, ici présents et consentant au mariage. » Publications à Rouen et à Vascœuil les dimanches 31 octobre et 7 novembre 1875. Contrat de mariage reçu le 28 octobre 1875 par Me Bourgeois, notaire à Ry. AD Eure, 8 Mi 5706, vue 207/626.",
+ Q:"Naissance n° 25 de 1885, Coufouleux, acte du 5 décembre 1885. « Est comparu Bousquet Henri Pascal, âgé de trente-cinq ans, propriétaire, domicilié commune de Coufouleux, lequel nous a présenté un enfant de sexe féminin né ce jour à quatre heures du matin, en cette commune, dans sa maison d'habitation sise à St Victor, de lui déclarant et de Bousquier Euphrasie Céleste, âgée de vingt et un ans, sans profession, demeurant avec lui, et auquel il a déclaré vouloir donner les prénoms de Noëlie Jeanne Marguerite. » En marge : « fille légitime ». Témoins : un homme de soixante-neuf ans et Durand Jacques, quarante-trois ans, cultivateurs de la commune. Mention marginale du mariage du 7 septembre 1907 avec Andrieu Albert, faite le 21 septembre 1907 ; aucune mention de décès. AD Tarn, 4 E 70/10, vue 29/47 ; table alphabétique de 1885 (vue 30/47) : « Bousquet Noëlie Jeanne Marguerite — 5 décembre — n° 25 ».",
+ O:"Recensement de population de Coufouleux, 1926, quartier de Saint-Victor, maison n° 22, ménage n° 23 : Bousquet Henri, né en 1851, chef de ménage, propriétaire exploitant, patron ; Bousquet Céleste, née en 1860 à Saint-Sulpice, sa femme ; Bousquet Jeanne, née en 1887 à Coufouleux, leur fille. Le lieu de naissance d'Henri est noté « d° », reprenant « Couff. » de la ligne précédente. AD Tarn, 6 M 30 (original 6 M 3/37, page 43), vue 21/43.",
+ P:"Naissance n° 8 de 1851, Coufouleux, acte du 19 avril à onze heures du matin, devant Guillaume Montamat, maire. « Est comparu Pierre Bousquet, cultivateur, âgé de quarante ans, domicilié en cette commune, lequel nous a présenté un enfant de sexe masculin né le jour d'hier à dix heures du soir, dans sa maison située au lieu de Saint-Victor, de lui déclarant et de Marguerite Vialar son épouse, âgée de trente ans, et auquel il a déclaré vouloir donner les prénoms de Henry Pascal. » Témoins : Jean Aragou, 55 ans, et Baptiste Vabre, 52 ans, cultivateurs de la commune. AD Tarn, 4 E 70/6, vue 25/37 ; repéré par la table alphabétique de 1851 (vue 30/37) : « Bousquet henry Pascal — 19 avril — n° 8 ».",
+ W:"Décès n° 11 de 1890, Warmeriville (Marne), acte du 27 février, devant Benoît Émile, maire. « Ont comparu HARMEL Joseph-Albert, âgé de quarante-sept ans, filateur, et CHAMPION Nicolas François, âgé de trente-cinq ans, employé, tous deux domiciliés à Warmeriville, le premier époux, le second ami de la décédée ci-dessous désignée, lesquels nous ont déclaré que SAUCOURT Virginie, âgée de trente-huit ans, sans profession, domiciliée à Warmeriville, née à Château-Porcien (Ardennes), épouse du premier comparant, fille des défunts SAUCOURT François et BÉNARD Martine-Françoise, est décédée hier à six heures du soir en sa maison. » AD Marne, 2 E 783/13 (Warmeriville, décès et publications de mariage 1883-1892, 293 vues), vue 115/293. Donne les Sosa 62 et 63, et l'origine ardennaise de la Sosa 31.",
+ X:"Décès n° 52 de 1870, Warmeriville (Marne), acte du 16 octobre à midi, devant Claude Franqueville, maire. « Ont comparu Joseph Albert HARMEL, âgé de vingt-sept ans, filateur, et Charles Pereux, âgé de trente-huit ans, contremaître, tous deux domiciliés à Warmeriville, le premier frère et le second ami de la défunte ci-après nommée, lesquels nous ont déclaré que Jeanne Gabrielle HARMEL, née à Rethel le sept avril mil huit cent trente-trois, âgée de trente-sept ans, sans profession, domiciliée à Warmeriville, fille de défunt Hubert HARMEL et de Joséphine Laurence BLANCHARD, âgée de soixante-cinq ans, sans profession, domiciliée à Reims, épouse de Pierre Louis Prosper Léon HARMEL, âgé de quarante et un ans, filateur, demeurant à Warmeriville, est décédée en son domicile aujourd'hui à quatre heures du matin. » Signé Alb. Harmel. AD Marne, 2 E 783/10 (Warmeriville, NMD et publications 1868-1872, 294 vues), vue 193/294. L'acte donne les Sosa 58 et 59, la naissance de la Sosa 29 — et surtout il établit que Joseph Albert Harmel était le frère de Jeanne Gabrielle : les Sosa 60-61 sont donc les mêmes que les 58-59.",
+ V:"Mariage n° 8 de l'an IV, Bernay (Eure), acte du 26 brumaire an IV (17 novembre 1795), devant l'officier de l'état civil de la commune. « Jean Baptiste Philippe BARON, architecte, âgé de trente-cinq ans, né et domicilié en cette commune rue de la Liberté, fils de feu [Jacques] Philippe et de Marie Catherine Dupin, d'une part ; et Marie Aimée Caroline Antoinette CAUCHOIS, âgée de vingt ans, née et domiciliée en cette commune rue Nationale, fille de Nicolas Thomas et de Marie Catherine Flanque, d'autre part. » En présence de Nicolas Thomas CAUCHOIS, quarante-sept ans, et de Marie Catherine FLANQUE, père et mère de l'épouse ; de Marie Catherine Dupin, veuve Baron, cinquante-cinq ans, mère de l'époux ; et de Guillaume Gabriel Baron, vingt-neuf ans, frère de l'époux. AD Eure, 8 Mi 417 (Bernay, NMD an III-an IV, 402 vues), vue 300/402. Cet acte n'est pas celui d'un ancêtre : il a été lu parce que les prénoms de cette Cauchois recoupent étroitement ceux de la Sosa 99 et de sa fille. Il place à Bernay, rue Nationale, une famille CAUCHOIS — Nicolas Thomas, né vers 1748, et Marie Catherine Flanque — qui pourrait être celle de la Sosa 99. Rien ne le prouve encore.",
+ U:"Naissance n° 87 de 1808, Bernay (Eure), acte du samedi 8 octobre 1808 à midi, devant l'adjoint à la mairie faisant fonction d'officier de l'état civil. « Est comparu sieur Robert André LEFÈVRE, propriétaire, âgé de […]-un an, demeurant en cette commune rue de la Liberté, lequel nous a présenté un enfant du sexe féminin né le cinq de ce mois à une heure du matin, en son domicile, de lui déclarant et de Marie Virginie Aimée CAUCHOIS, son épouse, auquel il a déclaré donner les prénoms de Louise Élisa Caroline. » Témoins : Amable Félix LEFÈVRE, propriétaire, 29 ans, demeurant à Bernay rue d'Égalité, oncle paternel de l'enfant — donc frère du père ; et un chef de bureau à la sous-préfecture, 29 ans, oncle par alliance. La dizaine de l'âge du père tombe au bord de la page et ne se lit pas : vingt et un ou trente et un ans. AD Eure, 8 Mi 422 (Bernay, NMD 1807-1809, 477 vues), vue 142/477.",
+ T:"Mariage n° 13 de 1840, Bernay (Eure), acte du lundi 11 mai 1840, devant Pierre Baptiste Dubus, adjoint au maire. « Acte de mariage du sieur Louis Toussaint CAUCHOIS, propriétaire, né au Havre (Seine-Inférieure) le premier novembre mil sept cent quatre-vingt-neuf, demeurant depuis temps de droit à Rouen, rue Dauplet n° 63, fils majeur de Jacques Philippe Thomas CAUCHOIS et de feue [Rosalie] EUSTACHE, son épouse, d'une part ; et demoiselle Louise Élisa Caroline LEFÈVRE, née à Bernay le cinq octobre mil huit cent huit, y demeurant depuis temps de droit rue d'Alençon, fille majeure du sieur Robert André LEFÈVRE, propriétaire, et de dame Marie Virginie Aimée CAUCHOIS, son épouse, domiciliés à Grandcamp (Eure), présents et consentants, d'autre part. » Publications à Bernay et à Rouen les dimanches 26 avril et 3 mai 1840. L'époux dut prêter serment qu'il ignorait le lieu du décès et le dernier domicile de son père, ainsi que ceux de ses aïeul et aïeule. Témoins : Louis Claude Barthélemy LEFÈVRE, ancien notaire, chevalier de la Légion d'honneur, oncle de l'épouse ; Adrien CAUCHOIS, raffineur, tous deux domiciliés à Rouen ; Jean Pierre Nicolas Marie CAUCHOIS, capitaine retraité, chevalier de la Légion d'honneur, demeurant à Beaumont-le-Roger (Eure), oncle de l'épouse ; et Michel Armand […], blanchisseur, beau-frère de l'épouse, à Bernay. AD Eure, 8 Mi 436 (Bernay, NMD 1840-1841, 330 vues), vue 68/330. À noter : l'acte de décès de 1859 datait ce mariage du 12 mai ; le registre de Bernay dit le 11, un lundi.",
+ S:"Décès n° 1849 de 1859, Rouen, acte du 13 septembre à une heure après-midi. « Acte de décès de Louis Toussaint Cauchois, rentier, décédé ce jour, à dix heures du matin, en son domicile rue T[…] n° 24, âgé de soixante-neuf ans, né au Havre le premier novembre mil sept cent quatre-vingt-neuf, fils de feu Jacques Philippe Thomas Cauchois et de Rosalie Eustache, époux de Louise Élisa Lefebvre, mariés à Bernay (Eure) le douze mai mil huit cent quarante. » Témoins : Reinert Hamre, 38 ans, négociant, quai du Mont-Riboudet n° 23, et Henry Courbot, 29 ans, négociant, place Saint-Éloi n° 22. Le nom de la rue du domicile se lit mal. Trouvé par la table décennale des décès de Rouen 1853-1862 (AD76, 4 E 10076, vue 100/631, colonne CAUCHOIS : « Louis Toussaint — 13 7bre » 59). Acte : AD76, 3 num 1, registre du 1ᵉʳ juillet au 30 septembre 1859, vue 179/243.",
+ N:"Mariage n° 4 de 1876, Salvagnac, acte du 8 février à onze heures du matin. Ont comparu Jean Prosper Andrieu, 23 ans, cultivateur, demeurant au lieu des Bragards sur cette commune, né audit lieu le 19 mai 1852, fils majeur de Jacques Andrieu, 56 ans, propriétaire cultivateur, et de Jeanne Justine Milhourat, 44 ans, sans profession, demeurant ensemble aux Bragards, tous deux vivants, présents et consentants ; et demoiselle Marie Julie Gary, 23 ans, sans profession, demeurant au lieu de Lourgues, quartier de Saint-Urcisse sur cette commune, où elle est née le 24 juin 1852, fille légitime d'Antoine Gary, 48 ans, propriétaire cultivateur, et de Marie Julie Henriette Caroline Caminade, 45 ans, sans profession, demeurant ensemble à Lourgues, tous deux vivants, présents et consentants. AD Tarn, 4 E 276/18, vue 34/60.",
+ Y:"Décès n° 1364 de 1896, Rouen (n° d'ordre 15800), acte du 29 juillet à 10 h trois quarts du matin. « Acte de décès de Louise Eliza Lefèvre, rentière, décédée hier à cinq heures du soir, en son domicile, à Rouen, rue Écuyère, 10, âgée de quatre-vingt-sept ans, née à Bernay (Eure) vers l'an mil huit cent neuf. Fille de feu Robert André Lefèvre et de feue Ursule Arsène Cauchois, veuve de Louis Toussaint Cauchois, mariés à Bernay le cinq mai mil huit cent quarante. » Déclarée par Léonidas Arsène Lefèvre, 76 ans, courtier de commerce, rue Saint-Éloi 59, frère de la défunte, et Gustave Leroy, 65 ans, employé. AD Seine-Maritime, 4 E 13844, vue 131/192. Trouvé par la table décennale des décès de Rouen 1893-1902 (4 E 10080, vue 370), qui porte « Lefèvre — Louise Éliza — V. Cauchois — 29 juillet 96 ». L'acte date le mariage du 5 mai, le registre de Bernay du 11 : c'est ce dernier qui fait foi.",
+ Z:"Décès n° 16 de 1842, Grand-Camp (Eure), canton de Broglie, acte du 11 décembre à huit heures du matin. En marge : « Cauchois Arsène Ursulle, épouse de Mr Lefèvre Robert André ». « Sont comparus les sieurs Pierre François Le Roi, journalier, et Jean Baptiste Louis Douche, domestique, tous deux majeurs et domiciliés en cette commune, lesquels nous ont déclaré que Arsène Ursulle Cauchois, âgée de cinquante-neuf ans, née à Saint-Mathurin de Haute-Épine, département de l'Oise, fille de feu Nicolas Thomas Cauchois et de feue Catherine Flanque de la Brétonnière, épouse de Mr Robert André Lefèvre, propriétaire, est décédée ce jourd'hui à six heures du matin, hameau du Nouveau Monde, hameau de l'Église. » AD Eure, 8 Mi 2050, vue 169/377. Repéré par la table décennale 8 Mi 1683-3, vue 41, qui porte « Cauchois — arsène rosalie — 11 Xbre 1842 » — date d'abord lue 1840, rectifiée au zoom.",
+ AA:"Naissance n° 16 de 1855, Vascœuil (Eure), acte du 13 juillet à midi. « …ce qui a été reconnu être du sexe féminin, née hier à onze heures du soir, en cette commune, au domicile de ses père et mère, fille de Levavasseur Prosper Ferdinand, âgé de trente-cinq ans, profession de charpentier, et de Geffroy Éléonie, âgée de trente ans, profession de ménagère, son épouse en légitime mariage, mariés en la mairie d'Elbeuf-sur-Andelle le vingt-neuf février mil huit cent quarante-huit. Laquelle a reçu les prénoms de Léonie Clémence… » Témoins : Lucet Zacharie, serrurier, et Hourtier Pierre, instituteur. AD Eure, 8 Mi 4370, vue 205/322. C'est cet acte qui a livré la date et le lieu du mariage des Sosa 50-51, verrou de la branche.",
+ AB:"Mariage n° 1 de 1848, Elbeuf-sur-Andelle (Seine-Inférieure), acte du 29 février à dix heures du matin. « Acte de mariage de Levavasseur Ferdinand Prosper, né à la commune de Saint-Jacques-sur-Darnétal le dixième jour du mois de mai l'an mil huit cent vingt-deux, profession de maître charpentier, demeurant en la commune de Vascœuil, département de l'Eure, fils majeur de Prosper Levavasseur, profession de charpentier, et de Marguerite Geneviève […], employée aux soins de son ménage, demeurant ensemble en la commune de Saint-Jacques-sur-Darnétal, ses père et mère présents et consentants, d'une part ; et demoiselle Marie Éléonie Geffroy, née en cette commune le vingt-trois mars l'an mil huit cent vingt-six, sans profession, fille majeure de père Dominique Geffroy, profession de chaufournier, et de Marie Rose Boulenger, employée aux soins de son ménage, demeurant ensemble en la susdite commune d'Elbeuf-sur-Andelle, ses père et mère présents et consentants, d'autre part. » Publications faites à Elbeuf-sur-Andelle et à Vascœuil les dimanches 30 janvier et 6 février. AD Seine-Maritime, 3 E 290, vue 41/63.",
+ AC:"Naissance n° 26 de 1822, Saint-Jacques-sur-Darnétal (Seine-Inférieure), canton de Darnétal, acte du 10 mai. « …est comparu le sieur Prosper Levavasseur, âgé de trente-six ans, charpentier en cette commune, lequel nous a présenté un enfant du sexe masculin, né hier neuf mai présent mois à dix heures du soir, de lui déclarant et de Marguerite Genne[viève] […], son épouse, et auquel il a déclaré vouloir donner les prénoms de Ferdinand Prosper. » Témoins : Jacques Jouen, 35 ans, charpentier, et François Carel, 28 ans, maréchal-ferrant à Quévreville-la-Milon. AD Seine-Maritime, 3 num 84, vues 13-14/74. Le patronyme de la mère y est masqué par un cachet sec. C'est la table décennale des mariages (4 E 10006, vue 35) qui l'a livré : « Levavasseur Prosp. à Mge Gen. Hattéville — 28 avril 1817 ».",
+ AD:"Mariage n° 23 de 1817, Saint-Jacques-sur-Darnétal (Seine-Inférieure), acte du lundi 28 avril à sept heures du soir. « …sont comparus Prosper Levavasseur, charpentier, né à Fontaine-sous-Préaux, de ce canton et département, âgé de vingt-six ans, fils majeur de feu Louis Joseph Le Vavasseur, tisserand, et de Marie Angélique Pelgas, d'une part ; et Marguerite Geneviève Hatteville, née en cette commune, âgée de vingt-deux ans, fille majeure de François Hatteville, cultivateur, et de Marie Magdeleine Rault, d'autre part, l'un et l'autre de cette commune… » Publications faites les dimanches seize et vingt-trois mars derniers. Signatures : Le Vavasseur, Marguerite Hatteville, Hatteville, Duval, Pelgas. AD Seine-Maritime, 3 num 84, vues 203-204/320.",
+ AE:"Mariage du 28 juin 1791, Fontaine-sous-Préaux (Seine-Inférieure), registre paroissial. « Aujourd'hui mardi vingt-huit de juin, Louis Joseph Vavasseur, ouvrier tellier, âgé de vingt-trois ans, fils de Noël André George [Vavassier], mort, et de Marie Anne […], de droit de la paroisse de Saint-Martin-du-Vivier, domicile de son père […] ; Marie Angélique Pelgas, âgée de vingt-deux ans, fille de Jean Pelgas et de Marie Madeleine Varnier, de cette paroisse, entre qui les bans de leur futur mariage… » Signatures à la vue précédente : Louis Joseph Vavasseur, Noël Le Vavasseur, Jacques Coste, Louis Lemerai, Henry Buisson, Guillebert, et la marque de Marie Angélique Pelgas. AD Seine-Maritime, 4 E 1713, vues 123-124/130. L'acte nomme aussi les quatre grands-parents, relevés dans le document de synthèse mais non portés à l'arbre : ils sont au-delà de la borne fixée.",
+ AJ:"Mariage n° 61 de 1883, Formerie (Oise), chef-lieu de canton, acte du lundi 26 novembre 1883 à onze heures du matin, devant Godard Alphonse Florentin, adjoint délégué. « Sont comparus publiquement COUTAN Ferdinand Marie Édouard, âgé de trente et un ans quatre mois, docteur en médecine, domicilié au Tréport (Seine-Inférieure), Grande rue numéro trois, né à Fontainebleau (Seine-et-Marne) le cinq juillet mil huit cent cinquante-deux, fils majeur de COUTAN Édouard Louis Jules, décédé en la dite ville de Fontainebleau le huit février mil huit cent cinquante-cinq, et de MARVIER Céline Nicolle Alexandrine, sa mère, âgée de cinquante-trois ans, rentière, domiciliée à Troyes (Aube), rue de Paris numéro quarante-deux, à ce présente et à ce consentant, d’une part. Et CUEL Marie Marthe, âgée de vingt et un ans trois mois, sans profession, domiciliée à Formerie, née à Grumesnil, canton de Forges-les-Eaux (Seine-Inférieure), le onze août mil huit cent soixante-deux, fille majeure de CUEL Charles Mildevert, décédé en la commune de Grumesnil le cinq mars mil huit cent soixante-dix-sept, et de THOMAS Victoire Célina, âgée de cinquante et un ans, rentière, demeurant à Formerie, à ce présente et à ce consentant, d’autre part. » Publications à Formerie les dimanches 21 et 28 octobre 1883, et au Tréport les dimanches 4 et 11 novembre. AD Oise, 3 E 245/21, vue 37/463. Il donne les Sosa 52 à 55 et les lieux de naissance des Sosa 26-27.",
+ AK:"Naissance n° 30 de 1831, Salvagnac (Tarn), acte du 22 mai 1831 à quatre heures du soir, devant Guillaume Druilhe, maire. « Est comparu François CAMINADE, cultivateur, âgé de trente-quatre ans, demeurant à Saint-Angel sur cette commune, lequel nous a présenté un enfant du sexe féminin né ce jourd’hui à six heures du matin, de lui déclarant et de Marie MICHIN son épouse, auquel il a dit vouloir donner les prénoms de Marie Henriette Julie Caroline. » Témoins : Antoine Faravel 45 ans et Joseph Blanc 54 ans, cultivateurs à Saint-Angel. AD Tarn, 4 E 276/4, vue 47/76. C’est cet acte qui donne enfin le patronyme de la Sosa 87, illisible sur l’acte de mariage de 1850.",
+ AL:"Baptême du 8 mars 1829, La Neuville-lès-Wasigny (Ardennes), registre paroissial ; en marge : « B. de Pierre Louis Prosper Léon HARMEL ». « L’an de grâce mil huit cent vingt-neuf le huit du mois de mars, je Remi Joseph CALOT, prêtre, curé desservant la paroisse Saint-Remi de Wasigny, ai baptisé un enfant du sexe masculin, né le dix-sept du mois de février dernier, du légitime et catholique mariage de Jacques Joseph HARMEL, filateur, et de Anne Alexandrine TRANCHART, ses père et mère, habitants de La Neuville-lès-Wasigny, auquel on a imposé les prénoms de Pierre Louis Prosper Léon. Le parrain a été Pierre TRANCHART, fabricant, et la marraine Marie Louise Olive FAY, habitants de la ville de Rethel. » AD Ardennes, 50 J/NEUVILLE-LES-WASIGNY[LA] 2, vue 21 ; microfilm 5 MI 19 R 24, vue 368. Il donne les Sosa 56-57 et la date de naissance exacte de Léon Harmel. Repéré par la base nominative collaborative des AD Ardennes, puis lu sur l’acte.",
+ AM:"Registre d’état civil de Grumesnil (Seine-Inférieure), année 1862 — AD Seine-Maritime, 4 E 5474, 26 vues. Ce n’est pas un acte isolé mais une formule qui revient d’un acte à l’autre : « …présenté et constaté suivant la loi par nous CUEL Charles Hildevert, maire de la commune susdite, remplissant les fonctions d’Officier public de l’État civil », suivie de sa signature. Elle apprend la fonction du Sosa 54, que nul autre document ne disait. L’acte n° 7 de la même année est la naissance de Pierre François Cuel, fils d’un Cuel horloger de trente-sept ans et de Marie Zéphirine Médine, mariés à Grumesnil le 30 août 1859 : un parent proche, par lequel on peut espérer atteindre les Sosa 108-109.",
+ AN:"Naissance n° 24 de 1862, Grumesnil, acte du 11 août à 10 h du matin. L'enfant est née le même jour à 6 h, au domicile de ses père et mère : Cuel Charles Hildevert, 41 ans, propriétaire cultivateur et maire de la commune, et Thomas Victoire Célina, 30 ans, ménagère, « demeurant ensemble audit Grumesnil, où ils ont contracté mariage le vingt-un avril mil huit cent cinquante-trois ». Elle reçoit les prénoms de Marie Marthe. AD Seine-Maritime, 4 E 5474, vue 20/26.",
+ AO:"Mariage du 21 avril 1853, Grumesnil, 10 h du matin. Cuel Charles Hildevert, 32 ans, né commune de Saint-Étienne (Seine-Inférieure) le 15 octobre 1820, cultivateur demeurant à Bouvincourt commune de Grumesnil, fils majeur de Jean Charles Cuel, cultivateur, 60 ans, et de Marie Thérèse Berty, 54 ans, demeurant ensemble audit Bouvincourt, présents et consentants. Thomas Victoire Célina, 21 ans, née à Grumesnil le 24 mars 1832, propriétaire occupée au soin de son ménage, demeurant avec sa mère, fille majeure de feu Zacharie Thomas et de Victoire Eugénie Aubin, propriétaire faisant valoir audit Grumesnil, 40 ans, présente et consentante. Publications les dimanches 10 et 17 avril. AD Seine-Maritime, collection communale 3 E 172, vues 4-5/38.",
+ AP:"Naissance n° 6 de 1898, Beauvais-sur-Tescou, acte du 7 septembre à 9 h du soir, devant Gary François, maire. Est comparu Boulzes Émile, âgé de trente ans, métayer au lieu des Couguous en cette commune, lequel présente un enfant du sexe féminin né le jour même à sept heures du matin dans sa maison d’habitation sise audit lieu, de lui déclarant et de Maury Élisabeth, son épouse légitime, âgée de vingt-six ans, sans profession, à qui il donne les prénoms de Marie-Anna. Témoins : Auguste Bélorgues, 49 ans, instituteur public, et Sylvain Lauvignes, 33 ans, cultivateur. Mention marginale du mariage à Rabastens le 27 janvier 1921. AD Tarn, 4 E 24/11, vue 21.",
+ AQ:"Décès n° 17 de 1848, Grumesnil, acte du 1er novembre à 6 h du matin. Acte de décès de THOMAS Louis Zacharie, décédé à Grumesnil la veille à six heures du soir, propriétaire faisant valoir, âgé de quarante ans passés, né à Grumesnil, fils de feu Louis Hubert Thomas et de feue Clotilde Agathe Normand, époux de Victoire Eugénie Aubin, ménagère, âgée de trente-six ans, mariés à Grumesnil le vingt-neuf septembre mil huit cent trente et un. Déclaration faite par Élie Désiré, cultivateur, trente ans. AD Seine-Maritime, 3 E 172, vue 62.",
+ AR:"Décès n° 16 de 1848, Grumesnil, octobre. Acte de décès de THOMAS Louis Hubert, propriétaire faisant valoir, âgé de soixante-douze ans, né à Héberville, demeurant commune de Grumesnil, fils de feu Philippe Marin Thomas et de feue Marie Anne Duputel, veuf de feue Clotilde Agathe Normand, marié en la commune de Ménerval dans le courant du mois de brumaire an huit. AD Seine-Maritime, 3 E 172, vue 61.",
+ AS:"Mariage n° 16 de 1831, Grumesnil, 29 septembre à 7 h du matin. Thomas Louis Zacharie, né à Grumesnil le trente thermidor an huit, cultivateur, fils majeur de Louis Hubert Thomas, propriétaire demeurant audit Grumesnil, et de feue Clotilde Agathe Normand — le premier NON PRÉSENT. Et demoiselle Victoire Eugénie Aubin, née à la commune de Saint-Maurice, actuellement réunie à Quièvrefontaine (Seine-Inférieure), en mars mil huit cent douze, ménagère, demeurant avec ses père et mère à Grumesnil, fille majeure de Louis AUBIN et de Marianne Victoire DUBOIS, présents et consentants. L’acte mentionne une opposition formée le 21 mai 1831 par le ministère de maître Morin, huissier près le tribunal de Neufchâtel, DE LA PART DU SIEUR THOMAS PÈRE ; deux jugements de ce tribunal (15 juin et 20 juillet) et deux arrêts de la Cour royale de Rouen (24 août et 9 septembre) ont été produits pour valoir consentement, la mainlevée étant signifiée le 19 septembre. Contrat reçu par notaire à Forges le 25 avril 1831. AD Seine-Maritime, 3 E 172, vues 9-10.",
+ AT:"Fiche matricule n° 377, classe 1888, canton de Salvagnac. BOULZE Émile Célestin, né le 16 juillet 1868 à Sainte-Urcisse (Tarn), domicilié à Montgaillard, canton de Salvagnac, cultivateur, fils de Pierre et de GARY Claire, domiciliés à Montgaillard. N° 16 de tirage dans le canton de Salvagnac. AD Tarn, 1 R 2/53, vue 444 (1R2_053_0444).",
+ AU:"Naissance n° 9 de 1868, Saint-Urcisse (Tarn), acte du 17 juillet à 14 h devant Fournié Calixte, maire. Comparant : BOULZE Pierre, quarante ans, métayer domicilié au lieu de Cloyal en cette commune, présentant un enfant du sexe masculin né la veille (16 juillet) à 21 h en cette commune, dans la maison d'habitation dudit lieu, de lui déclarant et de GARY Claire, son épouse, trente-cinq ans, sans profession, demeurant avec lui ; prénoms donnés : Émile Célestin. Témoins : Bousquet Jacques, cinquante-huit ans, garde champêtre, et Gaillard Hippolyte, quarante-quatre ans, aubergiste, domiciliés à Saint-Urcisse. Mention marginale : « fils légitime » — aucune mention de mariage. AD Tarn, 4 E 272/8 (naissances 1863-1872), vue 41/70.",
+ AF:"Mariage n° 9 de 1850, Salvagnac (Tarn), acte du vendredi 1er février 1850 à quatre heures du soir, devant Jean François Loubessac, adjoint au maire. « Sont comparus Antoine GARY, propriétaire cultivateur, âgé de vingt-deux ans, né sur cette commune le vingt-quatre août mil huit cent vingt-sept, demeurant à Saint-Angel sur cette commune, fils majeur de feus Raymond GARY et de Anne MOLINIER, mariés, décédés tous deux sur cette commune, le premier le vingt août mil huit cent trente-sept et la seconde le vingt-huit février mil huit cent trente et un, procédant comme personne libre n’ayant aucun ascendant vivant, d’une part. Et Marie Julie Henriette Caroline CAMINADE, sans profession, âgée de dix-huit ans, née sur cette commune le vingt-deux mai mil huit cent trente et un, fille mineure de François CAMINADE, géomètre, et de Marie [patronyme non lu], sans profession, mariés, demeurant avec ses dits père et mère à Saint-Angel, ici présents et consentants, d’autre part. » AD Tarn, 4 E 276/14, vues 7-9/23. Repéré par la table décennale 1843-1852 (5 E 276/6, vue 22/40). Il donne les Sosa 84 à 87.",
+ AG:"Mariage n° 23 de 1850, Salvagnac (Tarn), acte du mardi 23 juillet 1850 à neuf heures du matin, devant François Loubessac, adjoint au maire. « Sont comparus Jacques ANDRIEU, cultivateur, âgé de vingt-neuf ans, né sur la commune de Montmiral en juillet mil huit cent vingt et un, fils majeur de Jean ANDRIEU, aussi cultivateur, et de Marie ROUSSEL, mariés, demeurant avec ses dits père et mère commune de Montmiral, ici présents et consentants, d’une part. Et Jeanne Justine MILHOURAT, sans profession, âgée de dix-huit ans, née sur cette commune le vingt-six septembre mil huit cent trente et un, fille mineure de feu François MILHOURAT, décédé sur cette commune le trois janvier mil huit cent quarante[-?], et de Catherine BLANC, mariés, d’autre part. » Témoins : Jean Garrigues cordonnier 33 ans, François Cayssac marchand de grain 54 ans, Jean Pierre Carlus épicier, Jean Baptiste Vialar meunier 30 ans. AD Tarn, 4 E 276/14, vue 20/23. Repéré par la table décennale 1843-1852 (5 E 276/6, vue 18/40). Il donne les Sosa 80 à 83 et révèle que les Andrieu venaient de Montmiral.",
+ AH:"Mariage n° 7 de 1849, Coufouleux (Tarn), canton de Rabastens, acte du mercredi 14 février 1849 à six heures du soir, en la maison commune, devant Guillaume Montamat, maire. « Sont comparus Pierre BOUSQUET, âgé de trente-sept ans, cultivateur domicilié au lieu de Saint-Michel commune de Giroussens, né dans la commune de Puybegon le dix février mil huit cent onze, fils légitime et majeur de François BOUSQUET, cultivateur, et de Jeanne Marie ROZEMAR son épouse, demeurant ensemble au dit lieu de Saint-Michel, ici présents et consentants, d’une part. Et Marguerite VIALAR, sans profession, âgée de vingt-six ans, domiciliée à Saint-Victor en cette commune, née le quatre mars mil huit cent vingt-deux, fille légitime et majeure de Jean VIALAR, cultivateur, ici présent et consentant, et de feue Françoise OLLIVET, décédée à Coufouleux le trois octobre mil huit cent vingt-sept, d’autre part. » Publications faites à Coufouleux et à Giroussens les dimanches 4 et 11 février. AD Tarn, 4 E 70/6, vue 4/23. Repéré par la table décennale 1843-1852 (5 E 70/6, vue 13/26). Il donne les Sosa 88 à 91.",
+ AI:"Naissance n° 335 de 1887, Le Tréport (Seine-Inférieure), acte du 22 décembre 1887 à cinq heures du soir, devant Lépine, maire. « Acte de naissance d’un enfant qui a été reconnu être du sexe féminin, né hier à dix heures et demie du soir, au domicile de ses père et mère, au Tréport, Grande rue n° 3, lequel enfant a reçu les prénoms de Hélène Marie Céline ; fille de Ferdinand Marie Édouard COUTAN, docteur en médecine, âgé de trente-cinq ans, et de Marie Marthe CUEL, sans profession, âgée de vingt-cinq ans, mariés à Formerie, Oise, le vingt-six novembre mil huit cent quatre-vingt-trois. » Témoins : Charles Paul Marie Aubryet, artiste peintre, 37 ans ; Gustave Albert Lefebvre, pharmacien, 34 ans. Mention marginale : mariée à Rouen le 20 octobre 1908 avec Cauchois André Georges. AD Seine-Maritime, 4 E 11122, vue 150/163. Il date et localise le mariage des Sosa 26-27, qui est la clé des Sosa 52 à 55.",
+ AW:"Mariage n° 9 de 1826, BOULZICOURT (Ardennes), canton de Flize, acte du 29 août 1826 à dix heures du matin, devant Jean Baptiste DROUET, maire. Époux : JANDRAGIN Jacques, fabricant, vingt-six ans, né à Rethel le 4 nivôse an VIII, y domicilié, fils de feu François Xavier Jandragin, en son vivant aubergiste, décédé à Rethel le 8 mars 1815, et de feue Marguerite Le Dame, décédée à Rethel le 13 août 1822. Épouse : demoiselle HARMEL Anne Marie, NÉE À SAINTE-CÉCILE, ROYAUME DE HOLLANDE, LE 15 GERMINAL AN XI, domiciliée en cette commune, FILLE MAJEURE DE JACQUES HARMEL, FILATEUR, ET DE MARIE JOSEPH NONDIAU (lecture probable), DEMEURANT À SAINTE-CÉCILE, GRAND-DUCHÉ DE LUXEMBOURG, CI-PRÉSENT ET CONSENTANT. Témoins : un fabricant de quarante et un ans ; Pierre Guilley, cinquante-huit ans, demeurant à Rethel ; JACQUES HARMEL, FILATEUR DEMEURANT À LA NEUVILLE-LÈS-WASIGNY, TRENTE ET UN ANS, et HUBERT HARMEL, AUSSI FILATEUR DEMEURANT À BOULZICOURT, VINGT-SIX ANS, « TOUS DEUX FRÈRES À LA FUTURE ÉPOUSE ». Signatures : J. Jh Harmel, Guilley, Harmel, et autres. AD Ardennes, 2 E 076/2 (Boulzicourt, mariages 1807-1847, 235 vues), vue 92 ; detail 23056, imageset 20479.",
+ AX:"Mariage n° 30 de 1852, RETHEL (Ardennes), acte du 31 août 1852 à cinq heures trois quarts du soir, devant Jean Baptiste Marie PAUFFIN, chevalier de la Légion d'honneur, maire. Époux : PIERRE LOUIS PROSPER LÉON HARMEL, vingt-trois ans, FILATEUR, domicilié à WARMÉRIVILLE, canton de Bourgogne (Marne), majeur, NÉ À LA NEUVILLE-LÈS-WASIGNY, canton de Novion-Porcien, LE 17 FÉVRIER 1829, fils de JACQUES JOSEPH HARMEL, cinquante-sept ans, filateur, et d'ALEXANDRINE TRANCHART, son épouse, quarante-neuf ans, propriétaires domiciliés à Warmériville, présents et consentants. Épouse : JEANNE GABRIELLE HARMEL, dix-neuf ans, sans profession, domiciliée à Rethel, mineure, NÉE EN LA DITE VILLE LE 7 AVRIL 1833, fille de HUBERT HARMEL, cinquante-deux ans, propriétaire, et d'ADÉLAÏDE JOSÉPHINE LAURENCE BLANCHART, son épouse, quarante-trois ans, propriétaires domiciliés à Rethel, présents et consentants. Publications faites à Rethel les dimanches 15 et 22 août à midi, et à Warmériville les mêmes jours à dix heures du matin. AD Ardennes, 2 E 362/14 (Rethel, mariages 1852), acte n° 30, vue 115 ; detail 24361, imageset 22370. Le feuillet n° 31 du registre manque — il emportait la FIN de l'acte, mais le début, qui porte les filiations, est intact. C'est la preuve du mariage des Sosa 28-29 et des âges des Sosa 56 à 59.",
+ AY:"Décès n° 13 de 1884, WARMÉRIVILLE (Marne), canton de Bourgogne, arrondissement de Reims, acte du 4 mars 1884 à midi, devant BENOIT Émile, maire et officier de l'état civil. Ont comparu GOUVERNEUR Pierre Louis, cinquante-neuf ans, contre-maître, et VARLET Jacques François, cinquante-quatre ans, contre-maître, tous deux domiciliés à Warmériville et amis du décédé, lesquels ont déclaré que HARMEL JACQUES JOSEPH, ÂGÉ DE QUATRE-VINGT-HUIT ANS, FILATEUR, domicilié à Warmériville, NÉ À SAINTE-CÉCILE (BELGIQUE), FILS DES DÉFUNTS HARMEL JACQUES ET BLONDIAUX JEANNE MARIE JOSEPH, VEUF DE TRANCHART ANNE ALEXANDRINE, est décédé hier à cinq heures du soir en sa maison SISE AU VAL-DES-BOIS, commune de Warmériville. Signé Gouverneur, F. Varlet. AD Marne, 2 E 783/13 (Warmeriville, décès et publications de mariage 1883-1892, 293 vues), vue 19. Il donne la mort du Sosa 56, corrige le nom de la Sosa 113 — BLONDIAUX et non Nondiau — et établit que la Sosa 57 était déjà morte.",
+ AZ:"<b>Acte AZ — naissance, Rabastens (Tarn), 12 mars 1866, acte n&deg; 23.</b> Registre des naissances 1866, cote 4 E 220/12, vue 6 (AD du Tarn, recherche-archives.tarn.fr, FRAD081_Ec_Rabastens_de-1006). Rep&eacute;r&eacute; par la table d&eacute;cennale des naissances 1863-1872, cote 5 E 220/8, vue 41 (s&eacute;rie 1866) : &laquo;&nbsp;Vaysse Ambroisine Marguerite &mdash; 12 mars&nbsp;&raquo;. Mention en marge : &laquo;&nbsp;Vaysse Ambroisine Marguerite Marie, fille l&eacute;gitime&nbsp;&raquo;. Devant Martin Pigeon (lecture probable), adjoint rempla&ccedil;ant le maire. Comparant : <b>Gabriel VAYSSE, &acirc;g&eacute; de trente-neuf ans, cultivateur</b>, domicili&eacute; au lieu de Rouzier (lecture probable), commune de Rabastens, qui pr&eacute;sente un enfant du sexe f&eacute;minin <b>n&eacute; la veille &agrave; sept heures du matin</b> dans sa maison d'habitation, de lui d&eacute;clarant et de <b>Rose DELIVET, &acirc;g&eacute;e de trente ans</b>, son &eacute;pouse sans profession, demeurant avec lui. T&eacute;moins : Antoine Arnal et Raymond Plaqui&eacute;, 55 ans (lectures probables), cultivateurs &agrave; Rabastens. <i>Port&eacute;e :</i> fixe la naissance de la Sosa 17 au 11 mars 1866 ; donne &agrave; la Sosa 34 un &acirc;ge concordant avec l'acte D (n&eacute; vers 1827) ; mais la Sosa 35, dite de trente ans ici et de cinquante-sept ans en 1888, pr&eacute;sente un &eacute;cart de cinq &agrave; six ans entre les deux actes. La graphie du patronyme maternel se lit ici <b>Delivet</b> l&agrave; o&ugrave; l'acte D de 1888 se lisait Delavet.",
+ BA:"<b>Acte BA &mdash; d&eacute;c&egrave;s, Coufouleux (Tarn), 3 octobre 1827, acte n&deg; 20.</b> Registre des d&eacute;c&egrave;s 1823-1827, cote 4 E 70/4, vue 43 (AD du Tarn, FRAD081_Ec_Coufouleux_de-279). Mention en marge : &laquo;&nbsp;oulivet fran&ccedil;oise&nbsp;&raquo;. Acte re&ccedil;u &agrave; huit heures du matin par Hugues Montamat, maire de Coufouleux, canton de Rabastens. Deux comparants, cultivateurs domicili&eacute;s au lieu de Saint-Victor, d&eacute;clarent le d&eacute;c&egrave;s survenu <b>la veille au soir &agrave; six heures, au lieu de Saint-Victor</b>. <i>Port&eacute;e :</i> confirme la date et fixe la graphie du nom, <b>OULIVET</b> et non Ollivet ni Ollivot. L'acte, tr&egrave;s bref, <b>ne nomme pas les parents de la d&eacute;funte</b> : les Sosa 182-183 restent hors d'atteinte par cette voie.",
+ BB:"<b>Acte BB &mdash; extrait du registre des bapt&ecirc;mes de HAUTE-&Eacute;PINE (Oise), ann&eacute;e 1780</b>, d&eacute;livr&eacute; sur papier timbr&eacute; et conserv&eacute; dans le <b>dossier de L&eacute;gion d'honneur de Nicolas Jean Pierre Marie CAUCHOIS</b>, Archives nationales, cote <b>LH/451/6</b> (base L&eacute;onore ; image FRDAFAN83_OL0451006v003). En-t&ecirc;te : &laquo;&nbsp;Du registre aux actes de naissances, mariages et s&eacute;pultures de la commune de Haute-&Eacute;pine, canton de Marseille, d&eacute;partement de l'Oise, pour l'ann&eacute;e mil sept cent quatre-vingt, a &eacute;t&eacute; extrait ce qui suit&nbsp;&raquo;. &laquo;&nbsp;L'an mil sept cent quatre-vingt, <b>le vingt-quatre juin est n&eacute; et le lendemain a &eacute;t&eacute; baptis&eacute;</b> par moi cur&eacute; soussign&eacute; <b>Nicolas Jean Pierre Marie, fils du sieur NICOLAS THOMAS CAUCHOIS, RECEVEUR G&Eacute;N&Eacute;RAL DE L'ABBAYE DE BEAUPR&Eacute;, et de demoiselle MARIE CATHERINE FLANQUE DE LA BR&Eacute;TONNI&Egrave;RE, sa femme</b>&nbsp;&raquo;. Parrain : le sieur Pierre &agrave; l'&Eacute;p&eacute;e (lecture probable), de Savigni&egrave;s. <i>Port&eacute;e :</i> c'est la <b>preuve par acte original des Sosa 198-199</b>, jusqu'ici &eacute;tablis par l'acte Z. Il donne la <b>profession du Sosa 198</b>, inconnue jusqu'ici &mdash; receveur g&eacute;n&eacute;ral d'une abbaye cistercienne &mdash;, confirme la graphie et la particule de la Sosa 199, et montre le couple install&eacute; &agrave; Haute-&Eacute;pine d&egrave;s 1780. Le baptis&eacute; est le <b>fr&egrave;re a&icirc;n&eacute; de la Sosa 99</b> : c'est lui qui, devenu capitaine retrait&eacute; et chevalier de la L&eacute;gion d'honneur &agrave; Beaumont-le-Roger, figure comme &laquo;&nbsp;oncle de l'&eacute;pouse&nbsp;&raquo; au mariage de 1840 (acte T).",
+ BC:"<b>Fiche L&eacute;onore &mdash; Andr&eacute; Georges CAUCHOIS (Sosa 12).</b> Base L&eacute;onore des Archives nationales, notice c-103206, cote <b>19800035/61/7516</b>, dossier conserv&eacute; &agrave; Pierrefitte-sur-Seine et <b>non num&eacute;ris&eacute;</b>. Elle le dit <b>n&eacute; le 12 avril 1880 &agrave; Rouen</b>, seul CAUCHOIS Andr&eacute; Georges de toute la base. <i>Port&eacute;e :</i> elle <b>corrige l'ann&eacute;e de naissance du Sosa 12</b>, que je datais de 1884. L'acte F portait &laquo;&nbsp;le douze avril mil huit cent quatre-vingt&nbsp;&raquo; et rien ne manquait &agrave; la reliure : c'est moi qui avais suppos&eacute; un mot coup&eacute;. La coh&eacute;rence est meilleure ainsi &mdash; sa m&egrave;re, n&eacute;e en 1855 et mari&eacute;e en 1875, a vingt-cinq ans &agrave; sa naissance, et son p&egrave;re meurt quand il a quinze ans. Une fiche de la Grande chancellerie n'est pas un acte d'&eacute;tat civil : le niveau reste PROBABLE jusqu'&agrave; lecture de l'acte, qui n'est pas diffus&eacute; en ligne (Rouen ne l'est que jusqu'en 1909 pour les naissances, mais 1880 l'est : &agrave; relire &agrave; l'occasion).",
+ BD:"<b>Acte BD &mdash; naissance, ROUEN, 13 avril 1880, acte n&deg; 10622</b> (n&deg; 726 de la s&eacute;rie). Registre des naissances de Rouen, 1<sup>er</sup> avril-30 juin 1880, cote 3 num 1, <b>vue 24</b> (AD de la Seine-Maritime, ark 659c1c256426abccdb71eb1400592fa9). Mention en marge : &laquo;&nbsp;Cauchois&nbsp;&raquo;. &laquo;&nbsp;Du <b>treize avril mil huit cent quatre-vingt, &agrave; trois heures un quart apr&egrave;s midi</b>, acte de naissance de <b>ANDR&Eacute; GEORGES CAUCHOIS</b>, du sexe masculin, &agrave; nous pr&eacute;sent&eacute;, <b>n&eacute; hier &agrave; huit heures du matin, au domicile de ses p&egrave;re et m&egrave;re, rue Ernest Leroy n&deg; 2</b>, fils du sieur <b>F&Eacute;LIX ALBERT CAUCHOIS, &acirc;g&eacute; de trente-quatre ans, pharmacien de premi&egrave;re classe</b>, et de <b>L&Eacute;ONIE CL&Eacute;MENCE LEVAVASSEUR, &acirc;g&eacute;e de vingt-quatre ans, sans profession, mari&eacute;s &agrave; Vasc&oelig;uil, arrondissement des Andelys (Eure), le seize novembre mil huit cent soixante-quinze</b> ; constat&eacute; par nous, adjoint au maire de Rouen, officier de l'&eacute;tat civil d&eacute;l&eacute;gu&eacute;&nbsp;&raquo;. <i>Port&eacute;e :</i> le Sosa 12 est d&eacute;sormais <b>PROUV&Eacute;</b>, n&eacute; le <b>12 avril 1880 &agrave; huit heures du matin</b>. L'ann&eacute;e 1880, que la fiche L&eacute;onore (BC) avait fait soup&ccedil;onner, est confirm&eacute;e par l'acte. Tout se recoupe&nbsp;: l'adresse est celle que l'acte R donnait d&eacute;j&agrave; &agrave; son p&egrave;re en 1875 ; les trente-quatre ans du Sosa 24 concordent avec sa naissance de f&eacute;vrier 1846 (acte H) ; les vingt-quatre ans de la Sosa 25 avec la sienne de juillet 1855 (acte AA) ; et la date du mariage avec l'acte R. <i>Comment il a &eacute;t&eacute; trouv&eacute; :</i> table d&eacute;cennale des naissances de Rouen 1873-1882 (4 E 10060, 531 vues), <b>vue 91</b>, page enti&egrave;re de CAUCHOIS : &laquo;&nbsp;Cauchois &mdash; Andr&eacute;, Georges &mdash; 13 avril 80&nbsp;&raquo;. Cette table porte la date de l'<b>acte</b>, non celle de la naissance, qui est de la veille."
+};
+
+const P = {
+ 1:{nm:"Mélodie GRÈZES",b:"1981",lv:"p4"},
+ 2:{nm:"Gérard GRÈZES",b:"1953 · Coufouleux (Tarn)",lv:"p4"},
+ 3:{nm:"Marjolaine CAUCHOIS",b:"1948 · Autun (Saône-et-Loire)",lv:"p4",note:"A grandi à Vincennes."},
+ 4:{nm:"Maurice Pierre GRÈZES",b:"4 février 1923 · Rabastens, quartier de Mareuse",d:"3 août 2013 · Albi, acte n° 707",lv:"p1",src:"A",note:"Décès d'après le fichier INSEE."},
+ 5:{nm:"Jacqueline ANDRIEU",job:"« Andrieux » en famille",b:"13 juillet 1923 · Salvagnac (81)",d:"6 février 2025 · Rabastens, acte n° 8, à 101 ans",lv:"p2",src:"I",note:"Prénoms complets : Jacqueline Juliette Suzanne. En 1936 elle a 13 ans et vit au hameau de Braguets, chez ses parents. Sa filiation repose sur ce recensement et non sur un acte d'état civil : le registre des naissances de Salvagnac 1923-1932 n'est pas diffusé en ligne."},
+ 6:{nm:"Pierre André Édouard CAUCHOIS",job:"employé",b:"13 novembre 1911 · Rouen",m:"29 novembre 1940 · Rouen",d:"14 avril 2002 · Vascœuil (27), acte n° 3",lv:"p1",src:"E"},
+ 7:{nm:"Marie HARMEL",job:"et non « Armel »",b:"1ᵉʳ septembre 1911 · La Capelle (Aisne), au domicile familial, à 20 h 30",m:"29 novembre 1940 · Rouen",d:"5 janvier 1999 · Chevilly (45), acte n° 1",lv:"p1",src:"E, L"},
+ 8:{nm:"Clément Jean GRÈZES",job:"agriculteur",b:"10 février 1889 · Rabastens-sur-Tarn",m:"27 janvier 1921 · Rabastens",lv:"p1",src:"A, B, C"},
+ 9:{nm:"Marie Anna BOULZES",b:"7 septembre 1898, à 7 h du matin · lieu des Couguous, Beauvais-sur-Tescou (Tarn)",m:"27 janvier 1921 · Rabastens",lv:"p1",src:"A, B, AP",note:"Née dans la métairie des Couguous, où son père travaillait la terre d'un autre. Son acte porte en marge la mention de son mariage, vingt-deux ans plus tard."},
+ 10:{nm:"Albert André ANDRIEU",job:"propriétaire exploitant aux Braguets",b:"17 avril 1878 · Salvagnac, au domicile des Bragards, à 4 h du matin",m:"7 septembre 1907 · Coufouleux",d:"1ᵉʳ mai 1959",lv:"p1",src:"I, J, K",note:"Le recensement de 1936 le dit né en 1877 : les années d'un recensement sont déclaratives, l'acte de naissance fait foi. Son décès est porté en mention marginale de son acte de naissance."},
+ 11:{nm:"Noëlie Jeanne Marguerite BOUSQUET",b:"5 décembre 1885, à 4 h du matin · à Saint-Victor, commune de Coufouleux (81)",m:"7 septembre 1907 · Coufouleux",d:"vivante au recensement de 1936",lv:"p1",src:"I, K, Q",note:"Appelée « Marguerite » au recensement de 1936, qui la dit née en 1888 ; son acte de naissance donne 1885. Son acte ne porte aucune mention de décès."},
+ 12:{nm:"André Georges CAUCHOIS",job:"docteur en médecine",b:"12 avril 1880 à 8 h du matin · Rouen, rue Ernest Leroy",m:"20 octobre 1908 · Rouen",lv:"p1",src:"E, F, BC, BD",note:"Chevalier de la Légion d'honneur, croix de guerre. Domicilié 54 puis 50 rue Verte, à Rouen. Je l'avais d'abord dit né en 1884, en supposant à tort un mot pris dans la reliure de l'acte F."},
+ 13:{nm:"Hélène Marie Céline COUTAN",b:"22 décembre 1887 · Le Tréport (76)",m:"20 octobre 1908 · Rouen",lv:"p1",src:"E, F"},
+ 14:{nm:"Maurice HARMEL",job:"brasseur à La Capelle",b:"31 juillet 1869 · Warmeriville (Marne)",m:"13 mai 1898 · Warmeriville",d:"avant le 29 novembre 1940",lv:"p1",src:"E, L, M",note:"Prénoms complets : Maurice Marie Félix Julien Léon Alphonse. Fils cadet du Val-des-Bois, il quitte la filature familiale pour la brasserie de La Capelle, rachetée aux Dehon ; une affiche de 1908 le donne comme propriétaire. C'est son frère Félix, adjoint faisant fonction de maire, qui a célébré son mariage."},
+ 15:{nm:"Marguerite HARMEL",b:"25 décembre 1876 · Warmeriville (Marne)",m:"13 mai 1898 · Warmeriville",d:"veuve et vivante le 29 novembre 1940",lv:"p1",src:"E, L, M",note:"Prénoms complets : Marguerite Marie Joseph. Mariée à 21 ans, elle était mineure et son père a dû consentir. Revenue veuve à Chantrigné (Mayenne), sans qu'on sache encore pourquoi : rien ne rattache la famille à ce département. Elle épouse un Harmel sans lui être proche parente — les deux lignées descendent de la même famille ardennaise."},
+ 16:{nm:"Gabriel GRÈZES",job:"cultivateur, puis métayer à Bousteix",b:"28 août 1862 · Rabastens, au lieu-dit Sapiac",m:"4 février 1888 · Rabastens",d:"vivant le 27 janvier 1921",lv:"p1",src:"C, D, G",note:"Jumeau d'Henri, né une demi-heure après lui."},
+ 17:{nm:"Ambroisine Marguerite Marie VAYSSE",b:"11 mars 1866 · Rabastens",m:"4 février 1888 · Rabastens",d:"avant le 27 janvier 1921",lv:"p1",src:"C, D, AZ"},
+ 18:{nm:"Émile Célestin BOULZE (BOULZES)",job:"métayer au lieu des Couguous (Beauvais-sur-Tescou), puis cultivateur à Rabastens",b:"16 juillet 1868, à 21 h · au lieu de Cloyal, commune de Saint-Urcisse (Tarn)",d:"vivant, présent et consentant le 27 janvier 1921",lv:"p1",src:"B, AP, AT, AU",note:"Fiche matricule n° 377, classe 1888, canton de Salvagnac : né le 16 juillet 1868 à Saint-Urcisse, cultivateur à Montgaillard, fils de Pierre et de Gary Claire. L'âge déclaré en 1898 (trente ans) concorde."},
+ 19:{nm:"Élisabeth MAURY",b:"vers 1872 — vingt-six ans en septembre 1898",d:"vivante le 27 janvier 1921",lv:"p1",src:"B, AP",note:"Huit ans de moins que son mari. Leur mariage se place entre 1888 et 1898."},
+ 20:{nm:"Jean Prosper ANDRIEU",job:"cultivateur, puis régisseur de biens",b:"19 mai 1852 · aux Bragards, commune de Salvagnac",m:"8 février 1876 · Salvagnac",d:"vivant le 7 septembre 1907",lv:"p1",src:"J, K, N",note:"Né, marié et installé au même lieu-dit des Bragards, où son fils Albert naîtra à son tour. Nommé « Jean Prosper » en 1876 et 1878, « Prosper » en 1907."},
+ 21:{nm:"Marie Julie GARY",b:"24 juin 1852 · au lieu de Lourgues, quartier de Saint-Urcisse, commune de Salvagnac",m:"8 février 1876 · Salvagnac",d:"vivante le 7 septembre 1907",lv:"p1",src:"J, K, N",note:"Elle porte les prénoms de sa mère. Les actes varient sur ses prénoms d'usage : « Marie Julie » en 1876, « Marie Lucie » en 1907, et l'acte de naissance de son fils en 1878 semble porter « Marie Albertine Lucie », d'une lecture incertaine. L'identité ne fait pas de doute : même époux, mêmes âges, même lieu."},
+ 22:{nm:"Henri Pascal BOUSQUET",job:"propriétaire exploitant à La Baille, quartier de Saint-Victor",b:"18 avril 1851, à 22 h · au lieu de Saint-Victor, commune de Coufouleux",d:"encore chez lui en 1926, à 75 ans",lv:"p1",src:"K, O, P",note:"Son acte de naissance le nomme « Henry Pascal ». Un autre Bousquet Henri meurt à Coufouleux en 1916, mais c'est un homonyme né à Giroussens en 1831."},
+ 23:{nm:"Euphrasie Céleste BOUSQUIER",b:"vers 1864 — vingt et un ans en décembre 1885 ; lieu non trouvé",d:"encore chez elle en 1926",lv:"p1",src:"K, O, Q",note:"L'acte de naissance de sa fille écrit BOUSQUIER, celui de 1907 BOUSQUIÉ : un nom bien distinct de BOUSQUET, celui de son mari. Ses deux âges déclarés (1885 et 1907) la font naître vers 1864-1865 ; le recensement de 1926, qui disait 1860 et « Saint-Sulpice », est démenti sur l'année, et les tables de Saint-Sulpice-la-Pointe ne la portent nulle part de 1853 à 1872."},
+ 24:{nm:"Félix Albert CAUCHOIS",job:"pharmacien de première classe",b:"22 février 1846 · Rouen",m:"16 novembre 1875 · Vascœuil (Eure)",d:"20 juillet 1895 à 22 h · Rouen, rue d'Alsace n° 2",lv:"p1",src:"H, R, BD",note:"Domicilié rue Ernest Leroy n° 2 à Rouen en 1875 et en 1880, rue d'Alsace en 1895. Trente-quatre ans à la naissance de son fils."},
+ 25:{nm:"Léonie Clémence LEVAVASSEUR",job:"rentière",b:"12 juillet 1855 · Vascœuil (Eure)",m:"16 novembre 1875 · Vascœuil",d:"vivante le 20 octobre 1908",lv:"p1",src:"F, R",note:"Mineure à son mariage. Domiciliée en 1908 au 3 rue d'Inkerman, à Mont-Saint-Aignan-près-Rouen."},
+ 26:{nm:"Ferdinand Marie Édouard COUTAN",job:"docteur en médecine",b:"5 juillet 1852 · Fontainebleau (Seine-et-Marne)",m:"26 novembre 1883 · Formerie (Oise)",d:"vivant le 20 octobre 1908",lv:"p1",src:"F, AI, AJ",note:"Orphelin de père à deux ans et demi. Installé médecin au Tréport, Grande rue n° 3, puis à Rouen, 10 rue d'Ernemont."},
+ 27:{nm:"Marie Marthe CUEL",b:"11 août 1862, à 6 h du matin · au domicile de ses parents, Grumesnil (Seine-Inférieure)",m:"26 novembre 1883 · Formerie (Oise)",d:"vivante le 20 octobre 1908",lv:"p1",src:"F, AI, AJ, AN",note:"Son acte de naissance a fini par se livrer, à la vingtième vue du registre : elle naît chez ses parents un matin d'août, et son père, qui est le maire, dresse lui-même l'acte de sa fille."},
+ 28:{nm:"Léon HARMEL",job:"filateur au Val-des-Bois",b:"17 février 1829 · La Neuville-lès-Wasigny (Ardennes)",m:"31 août 1852 · Rethel",d:"vivant le 13 mai 1898",lv:"p1",src:"M, AL, AX",note:"Prénoms d'état civil : Pierre Louis Prosper Léon ; baptisé le 8 mars 1829. À vingt-trois ans il est déjà filateur à Warmériville — le Val-des-Bois est tout proche. Commandeur de l'ordre pontifical de Saint-Grégoire-le-Grand."},
+ 29:{nm:"Jeanne Gabrielle HARMEL",b:"7 avril 1833 · Rethel (Ardennes)",m:"31 août 1852 · Rethel, à dix-neuf ans",d:"16 octobre 1870, à 4 h du matin · à son domicile, Warmeriville, à 37 ans",lv:"p1",src:"M, X, AX",note:"Mariée mineure, avec ses deux parents présents et consentants. Morte l'année suivant la naissance de son fils Maurice. C'est son frère Joseph Albert qui vint déclarer son décès — les deux familles alliées n'en faisaient qu'une."},
+ 30:{nm:"Joseph Albert HARMEL",job:"filateur à Warmeriville",b:"vers 1843 — 27 ans en octobre 1870",d:"vivant le 13 mai 1898",lv:"p1",src:"M, W, X",note:"Frère de Jeanne Gabrielle Harmel (Sosa 29), ce que son acte de déclaration de 1870 établit en toutes lettres. Leurs parents sont donc les mêmes : Maurice et Marguerite, mariés en 1898, étaient cousins germains."},
+ 31:{nm:"Virginie SAUCOURT",b:"vers 1851-1852 · Château-Porcien (Ardennes)",d:"26 février 1890, à 6 h du soir · à son domicile, Warmeriville, à 38 ans",lv:"p1",src:"M, W",note:"Sa fille Marguerite avait treize ans."},
+ 32:{nm:"Jean Baptiste GRÈZES",job:"cultivateur à Sapiac",b:"vers 1828 — 34 ans en août 1862",d:"vivant le 4 février 1888",lv:"p1",src:"D, G"},
+ 33:{nm:"Marie RAVAILLE",b:"vers 1834 — 28 ans en août 1862",d:"vivante le 4 février 1888",lv:"p1",src:"D, G",note:"Le nom, d'abord lu « Lavaille », est confirmé par l'acte G."},
+ 34:{nm:"Gabriel VAYSSE",job:"cultivateur",b:"vers 1827 — 39 ans en 1866",d:"vivant le 4 février 1888",lv:"p1",src:"D, AZ",note:"Domicilié au lieu de Rouzier (lecture probable), commune de Rabastens, en 1866."},
+ 35:{nm:"Rose DELIVET",b:"vers 1836 — 30 ans en 1866",d:"vivante le 4 février 1888",lv:"p1",src:"D, AZ",note:"Graphie Delivet sur l'acte de 1866, Delavet sur celui de 1888. Les deux actes lui donnent des âges écartés de cinq à six ans."},
+ 36:{nm:"Pierre BOULZE",job:"métayer au lieu de Cloyal, commune de Saint-Urcisse",b:"vers 1828 — quarante ans en juillet 1868",d:"vivant le 17 juillet 1868 ; domicilié à Montgaillard en 1888",lv:"p2",src:"AT, AU"},
+ 37:{nm:"Claire GARY",b:"vers 1833 — trente-cinq ans en juillet 1868",d:"vivante le 17 juillet 1868 ; domiciliée à Montgaillard en 1888",lv:"p2",src:"AT, AU",note:"Sans profession, demeurant avec son mari. La filiation Pierre × Claire → Émile Célestin est prouvée par l'acte AU ; c'est le rattachement de cet Émile Célestin au Sosa 18 qui reste PROBABLE."},
+ 40:{nm:"Jacques ANDRIEU",job:"cultivateur, puis propriétaire cultivateur aux Bragards",b:"juillet 1821 · commune de Montmiral (Tarn)",m:"23 juillet 1850 · Salvagnac",d:"vivant le 8 février 1876",lv:"p1",src:"N, AG",note:"Il n'était pas de Salvagnac : à vingt-neuf ans, il vivait encore chez ses parents à Montmiral. L'acte de 1876 lui donne deux ans de plus que son acte de naissance."},
+ 41:{nm:"Jeanne Justine MILHOURAT",b:"26 septembre 1831 · Salvagnac",m:"23 juillet 1850 · Salvagnac",d:"vivante le 8 février 1876",lv:"p1",src:"N, AG",note:"Mineure et orpheline de père à son mariage, à dix-huit ans. La graphie de son nom, longtemps incertaine, est confirmée par la table décennale et par l'acte."},
+ 42:{nm:"Antoine GARY",job:"propriétaire cultivateur, à Saint-Angel puis à Lourgues",b:"24 août 1827 · Salvagnac",m:"1er février 1850 · Salvagnac",d:"vivant le 8 février 1876",lv:"p1",src:"N, AF",note:"Orphelin de mère à trois ans, de père à neuf. Il se marie à vingt-deux ans « n'ayant aucun ascendant vivant »."},
+ 43:{nm:"Marie Julie Henriette Caroline CAMINADE",b:"22 mai 1831, à 6 h du matin · Salvagnac",m:"1er février 1850 · Salvagnac",d:"vivante le 8 février 1876",lv:"p1",src:"N, AF, AK",note:"Dix-huit ans et mineure à son mariage ; sa fille portera ses prénoms."},
+ 44:{nm:"Pierre BOUSQUET",job:"cultivateur, à Saint-Michel (Giroussens) puis à Saint-Victor (Coufouleux)",b:"10 février 1811 · Puybegon (Tarn)",m:"14 février 1849 · Coufouleux",d:"vivant le 19 avril 1851",lv:"p1",src:"P, AH",note:"Trois communes en une vie : né à Puybegon, élevé à Giroussens, établi à Coufouleux par son mariage."},
+ 45:{nm:"Marguerite VIALAR",b:"4 mars 1822",m:"14 février 1849 · Coufouleux",d:"vivante le 19 avril 1851",lv:"p1",src:"P, AH",note:"De Saint-Victor, commune de Coufouleux. Orpheline de mère à cinq ans ; son père la conduit à son mariage."},
+ 80:{nm:"Jean ANDRIEU",job:"cultivateur à Montmiral",b:"non trouvée",d:"vivant, présent et consentant le 23 juillet 1850",lv:"p1",src:"AG"},
+ 81:{nm:"Marie ROUSSEL",b:"non trouvée",d:"vivante, présente et consentante le 23 juillet 1850",lv:"p1",src:"AG",note:"Lecture du patronyme probable. Elle demeurait à Montmiral avec son mari."},
+ 82:{nm:"François MILHOURAT",b:"non trouvée",d:"3 janvier 184? · Salvagnac",lv:"p1",src:"AG",note:"Le dernier chiffre de l’année reste à confirmer. Sa fille avait une dizaine d’années."},
+ 83:{nm:"Catherine BLANC",b:"non trouvée",d:"vivante le 23 juillet 1850",lv:"p1",src:"AG",note:"Veuve, elle consent seule au mariage de sa fille mineure."},
+ 84:{nm:"Raymond GARY",b:"non trouvée",d:"20 août 1837 · Salvagnac",lv:"p1",src:"AF"},
+ 85:{nm:"Anne MOLINIER",b:"non trouvée",d:"28 février 1831 · Salvagnac",lv:"p1",src:"AF",note:"Morte alors que son fils Antoine avait trois ans."},
+ 86:{nm:"François CAMINADE",job:"cultivateur en 1831, géomètre en 1850",b:"vers 1797 — 34 ans en mai 1831",d:"vivant le 1er février 1850",lv:"p1",src:"AF, AK",note:"Il change de métier entre la naissance de sa fille et le mariage de celle-ci : seul métier lettré de cette génération tarnaise."},
+ 87:{nm:"Marie MICHIN",b:"non trouvée",d:"vivante le 1er février 1850",lv:"p1",src:"AF, AK",note:"Nom longtemps illisible sur l'acte de mariage ; l'acte de naissance de sa fille, d'une main plus nette, donne MICHIN. Le doute avec Michis n'est pas tout à fait levé."},
+ 88:{nm:"François BOUSQUET",job:"cultivateur à Saint-Michel (Giroussens)",b:"non trouvée",d:"vivant, présent et consentant le 14 février 1849",lv:"p1",src:"AH"},
+ 89:{nm:"Jeanne Marie ROZEMAR",b:"non trouvée",d:"vivante, présente et consentante le 14 février 1849",lv:"p1",src:"AH",note:"Lecture probable ; peut-être Rozemard."},
+ 90:{nm:"Jean VIALAR",job:"cultivateur",b:"non trouvée",d:"vivant, présent et consentant le 14 février 1849",lv:"p1",src:"AH",note:"Veuf depuis 1827, il conduit seul sa fille au mariage."},
+ 91:{nm:"Françoise OULIVET",b:"non trouvée",d:"2 octobre 1827 au soir · Saint-Victor, Coufouleux",lv:"p1",src:"AH, BA",note:"Graphie fixée par son acte de décès. Celui-ci ne nomme pas ses parents."},
+ 52:{nm:"Édouard Louis Jules COUTAN",b:"non trouvée",d:"8 février 1855 · Fontainebleau (Seine-et-Marne)",lv:"p1",src:"AJ",note:"Mort alors que son fils Ferdinand avait deux ans et demi."},
+ 53:{nm:"Céline Nicolle Alexandrine MARVIER",job:"rentière",b:"vers 1830 — 53 ans en novembre 1883",d:"vivante, présente et consentante le 26 novembre 1883",lv:"p1",src:"AJ",note:"Veuve depuis vingt-huit ans. Elle demeurait à Troyes, rue de Paris n° 42, et fit le voyage jusqu’à Formerie pour le mariage de son fils."},
+ 54:{nm:"Charles Hildevert CUEL",job:"cultivateur, puis propriétaire cultivateur et maire de Grumesnil",b:"15 octobre 1820 · commune de Saint-Étienne (Seine-Inférieure)",m:"21 avril 1853 · Grumesnil",d:"5 mars 1877 · Grumesnil (Seine-Inférieure)",lv:"p1",src:"AJ, AM, AN, AO",note:"Il administrait la commune où sa fille est née en 1862 et où il est mort : pendant des années, c'est sa main qui a dressé les actes de ses voisins — celui de sa fille compris. Il habitait le hameau de Bouvincourt, à Grumesnil. Il signe son prénom Hildevert, là où l'acte de mariage de sa fille écrit Mildevert. Il n'était pas né au pays de Bray : la seule commune de Saint-Étienne en Seine-Inférieure est Saint-Étienne-du-Rouvray, aux portes de Rouen."},
+ 55:{nm:"Victoire Célina THOMAS",job:"propriétaire occupée au soin du ménage, puis rentière",b:"24 mars 1832 · Grumesnil (Seine-Inférieure)",m:"21 avril 1853 · Grumesnil",d:"vivante, présente et consentante le 26 novembre 1883",lv:"p1",src:"AJ, AN, AO",note:"Fille de Grumesnil, elle y épouse à vingt et un ans un homme de douze ans son aîné venu d'ailleurs. Elle vivait chez sa mère, veuve. Trente ans plus tard, veuve à son tour et installée à Formerie, c'est chez elle que vivait sa fille — et c'est pour cela que le mariage s'est fait dans l'Oise."},
+ 56:{nm:"Jacques Joseph HARMEL",job:"filateur, de La Neuville-lès-Wasigny au Val-des-Bois",b:"vers 1796 · SAINTE-CÉCILE (Belgique) — quatre-vingt-huit ans en mars 1884",d:"3 mars 1884, à 5 h du soir · au Val-des-Bois, Warmeriville",lv:"p1",src:"AL, AW, AX, AY",note:"Né au grand-duché de Luxembourg, filateur toute sa vie, mort à quatre-vingt-huit ans dans la maison du Val-des-Bois que son fils avait bâtie. L'acte AW le dit FRÈRE de Hubert Harmel (Sosa 58) : c'est ce qui fait des Sosa 28 et 29 des cousins germains."},
+ 57:{nm:"Anne Alexandrine TRANCHART",b:"vers 1803 — quarante-neuf ans en août 1852",d:"morte avant le 3 mars 1884 — son mari est alors dit veuf d'elle",lv:"p1",src:"AL, AX, AY",note:"Le parrain de son fils, Pierre Tranchart, fabricant à Rethel, est vraisemblablement son frère. Ses parents (Sosa 114-115) restent inconnus : son décès n'est pas à Warmériville, et Rethel n'est en ligne qu'à partir de 1839."},
+ 48:{nm:"Louis Toussaint CAUCHOIS",job:"rentier",b:"1ᵉʳ novembre 1789 · Le Havre",m:"11 mai 1840 · Bernay (Eure)",d:"13 septembre 1859, à 10 h du matin · Rouen, à son domicile",lv:"p1",src:"H, R, S, T",note:"Né trois mois après la prise de la Bastille : c'est lui le contemporain de la Révolution, et sa branche s'arrête à ses parents. Il demeurait rue Dauplet, à Rouen, quand il se maria à cinquante ans. Son acte de décès avait échappé aux trois tables alphabétiques de 1859 ; la table décennale l'a rendu."},
+ 50:{nm:"Ferdinand Prosper LEVAVASSEUR",job:"maître charpentier à Vascœuil",b:"10 mai 1822 · Saint-Jacques-sur-Darnétal (Seine-Inférieure)",m:"29 février 1848 · Elbeuf-sur-Andelle",d:"vivant et présent le 16 novembre 1875",lv:"p1",src:"R, AA, AB",note:"Les actes l'appellent tantôt Ferdinand Prosper, tantôt Prosper Ferdinand. Charpentier comme son père, il quitta Saint-Jacques-sur-Darnétal pour Vascœuil, où il s'établit maître charpentier."},
+ 51:{nm:"Marie Éléonie GEFFROY",job:"ménagère",b:"23 mars 1826 · Elbeuf-sur-Andelle (Seine-Inférieure)",m:"29 février 1848 · Elbeuf-sur-Andelle",d:"vivante le 16 novembre 1875",lv:"p1",src:"R, AA, AB",note:"Elle épousa à vingt et un ans un charpentier venu de l'autre côté de l'Andelle, et le suivit à Vascœuil."},
+ 100:{nm:"Prosper LEVAVASSEUR",job:"charpentier",b:"à Fontaine-sous-Préaux (Seine-Inférieure), vers 1790-1791",m:"28 avril 1817 · Saint-Jacques-sur-Darnétal",d:"vivant, présent et consentant le 29 février 1848",lv:"p1",src:"AB, AC, AD",note:"Charpentier, comme le sera son fils. Son âge est contradictoire : vingt-six ans à son mariage en 1817, mais trente-six à la naissance de son fils en 1822 — il devrait en avoir trente et un. L'un des deux déclarants s'est trompé, probablement lui-même en 1822. Son acte de naissance, à Fontaine-sous-Préaux, trancherait."},
+ 101:{nm:"Marguerite Geneviève HATTEVILLE",job:"employée aux soins de son ménage",b:"vers 1795 · Saint-Jacques-sur-Darnétal",m:"28 avril 1817 · Saint-Jacques-sur-Darnétal",d:"vivante le 29 février 1848",lv:"p1",src:"AB, AC, AD",note:"Son patronyme avait résisté à deux actes, où un cachet le recouvrait. L'acte de son mariage l'a enfin donné en clair, et elle le signe elle-même au bas de la page."},
+ 102:{nm:"Dominique GEFFROY",job:"chaufournier à Elbeuf-sur-Andelle",b:"non trouvée",d:"vivant, présent et consentant le 29 février 1848",lv:"p1",src:"AB",note:"Chaufournier : il cuisait la pierre pour en faire de la chaux, métier des vallées calcaires de Normandie."},
+ 103:{nm:"Marie Rose BOULENGER",job:"employée aux soins de son ménage",b:"non trouvée",d:"vivante le 29 février 1848",lv:"p1",src:"AB",note:"Patronyme de lecture probable, à confirmer par l'acte de naissance de sa fille."},
+ 108:{nm:"Jean Charles CUEL",job:"cultivateur au hameau de Bouvincourt (Grumesnil)",b:"vers 1793 — soixante ans en avril 1853",d:"vivant, présent et consentant le 21 avril 1853",lv:"p1",src:"AO",note:"Le père du maire. Il tenait une ferme au hameau de Bouvincourt et vint consentir au mariage de son fils, avec sa femme."},
+ 109:{nm:"Marie Thérèse BERTY",b:"vers 1799 — cinquante-quatre ans en avril 1853",d:"vivante, présente et consentante le 21 avril 1853",lv:"p1",src:"AO",note:"Lecture du patronyme à confirmer : la main du greffier hésite entre Berty et Bouty. Elle vivait avec son mari à Bouvincourt."},
+ 110:{nm:"Louis Zacharie THOMAS",job:"cultivateur, puis propriétaire faisant valoir à Grumesnil",b:"30 thermidor an VIII (18 août 1800) · Grumesnil",m:"29 septembre 1831 · Grumesnil",d:"31 octobre 1848, à 6 h du soir · Grumesnil",lv:"p1",src:"AO, AQ, AS",note:"Il s’est marié à trente et un ans contre la volonté de son père, qui avait fait opposition par huissier. Il a fallu deux jugements du tribunal de Neufchâtel et deux arrêts de la Cour royale de Rouen pour passer outre ; le père n’est pas venu. Dix-sept ans plus tard, les deux hommes mouraient à quelques jours d’intervalle."},
+ 111:{nm:"Victoire Eugénie AUBIN",job:"ménagère, puis propriétaire faisant valoir à Grumesnil",b:"mars 1812 · Saint-Maurice (Seine-Inférieure), commune réunie depuis à Quièvrefontaine",m:"29 septembre 1831 · Grumesnil",d:"vivante, présente et consentante le 21 avril 1853",lv:"p1",src:"AO, AQ, AS",note:"Mariée à dix-neuf ans, avec ses deux parents à ses côtés — là où son mari n’avait personne. Veuve à trente-six ans, elle a tenu la terre seule et conduit sa fille au mariage cinq ans après."},
+ 112:{nm:"Jacques HARMEL",job:"filateur à Sainte-Cécile, grand-duché de Luxembourg",b:"non trouvée",d:"vivant le 29 août 1826 ; mort avant mars 1884",lv:"p1",src:"AW, AY",note:"L'origine de la famille : les HARMEL venaient de Sainte-Cécile, aujourd'hui en Belgique, et le métier de filateur vient de lui. Trois de ses enfants au moins passent en France — Jacques Joseph (Sosa 56), Hubert (Sosa 58) et Anne Marie. Né vers 1765-1770, il est contemporain de la Révolution : la branche s'arrête à lui."},
+ 113:{nm:"Jeanne Marie Joseph BLONDIAUX",b:"non trouvée",d:"vivante le 29 août 1826 ; morte avant mars 1884",lv:"p1",src:"AW, AY",note:"Le nom, illisible sur l'acte AW de 1826 (lu Nondiau ou Mondiau), est donné en clair par l'acte de décès de son fils en 1884 : BLONDIAUX. Demeurait à Sainte-Cécile."},
+ 116:{nm:"= Sosa 112, Jacques HARMEL",b:"—",d:"—",lv:"p1",src:"AW, AY",note:"SECOND IMPLEXE : Jacques Joseph (Sosa 56) et Hubert (Sosa 58) étaient frères, donc Léon et Jeanne Gabrielle Harmel étaient cousins germains."},
+ 117:{nm:"= Sosa 113, Jeanne Marie Joseph BLONDIAUX",b:"—",d:"—",lv:"p1",src:"AW, AY",note:"SECOND IMPLEXE, voir Sosa 116."},
+ 220:{nm:"Louis Hubert THOMAS",job:"propriétaire faisant valoir à Grumesnil",b:"vers 1776 · Héberville (lecture probable)",m:"brumaire an VIII (octobre-novembre 1799) · Ménerval",d:"octobre 1848 · Grumesnil, à soixante-douze ans",lv:"p1",src:"AR",note:"Né sous Louis XVI, marié sous le Consulat, mort sous la Deuxième République. Il s’éteint à Grumesnil quelques jours avant son fils : l’automne 1848 a emporté les deux hommes de la maison. Contemporain de la Révolution, il ferme cette branche."},
+ 221:{nm:"Clotilde Agathe NORMAND",b:"non trouvée",m:"brumaire an VIII · Ménerval",d:"morte avant octobre 1848",lv:"p1",src:"AR",note:"Son mari était veuf d’elle à sa propre mort. Le mariage à Ménerval, en brumaire an VIII, est le plus ancien acte daté de tout cet arbre."},
+ 222:{nm:"Louis AUBIN",b:"non trouvée",d:"vivant, présent et consentant le 29 septembre 1831",lv:"p1",src:"AS",note:"Il demeurait à Grumesnil avec sa femme et sa fille, et les deux parents ont accompagné celle-ci à son mariage."},
+ 223:{nm:"Marianne Victoire DUBOIS",b:"non trouvée",d:"vivante, présente et consentante le 29 septembre 1831",lv:"p1",src:"AS",note:"Sa fille est née à Saint-Maurice en mars 1812 : la famille est venue de là vers Grumesnil."},
+ 200:{nm:"Louis Joseph VAVASSEUR",job:"ouvrier tellier, c'est-à-dire tisserand",b:"vers 1768 — vingt-trois ans en juin 1791 ; de la paroisse de Saint-Martin-du-Vivier",m:"28 juin 1791 · Fontaine-sous-Préaux",d:"mort avant le 28 avril 1817",lv:"p1",src:"AD, AE",note:"Il se marie un mardi de juin 1791, deux ans après la prise de la Bastille, dans une paroisse dont le curé tient encore le registre à l'ancienne. C'est lui le contemporain de la Révolution sur cette branche : la remontée s'arrête ici. Son père, Noël André George, était déjà mort. Il signe son nom de sa main."},
+ 201:{nm:"Marie Angélique PELGAS",b:"vers 1769 — vingt-deux ans en juin 1791 ; de Fontaine-sous-Préaux",m:"28 juin 1791 · Fontaine-sous-Préaux",d:"vivante le 28 avril 1817",lv:"p1",src:"AD, AE",note:"Elle ne sait pas écrire : au bas de son acte de mariage, elle trace une croix là où son mari signe."},
+ 202:{nm:"François HATTEVILLE",job:"cultivateur à Saint-Jacques-sur-Darnétal",b:"non trouvée",d:"vivant le 28 avril 1817",lv:"p1",src:"AD",note:"Les Hatteville sont une famille de la commune : deux autres s'y marient dans la même décennie."},
+ 203:{nm:"Marie Magdeleine RAULT",b:"non trouvée",d:"vivante le 28 avril 1817",lv:"p1",src:"AD"},
+ 49:{nm:"Louise Élisa Caroline LEFÈVRE",job:"rentière",b:"5 octobre 1808, à 1 h du matin · au domicile familial, rue de la Liberté, à Bernay (Eure)",m:"11 mai 1840 · Bernay",d:"28 juillet 1896, à 5 h du soir · à son domicile, 10 rue Écuyère, à Rouen, à 87 ans",lv:"p1",src:"H, R, S, T, U, Y",note:"Le nom s'écrit LEFÈVRE sur son acte de mariage, « Lefebvre » en 1875, « Lefebure » en 1895. Elle demeurait rue d'Alençon à Bernay quand elle s'est mariée, à trente et un ans. Veuve dès 1859, elle vivait à Paris en 1875 et vint consentir au mariage de son fils. Par sa mère, elle était elle-même une Cauchois."},
+ 58:{nm:"Hubert HARMEL",job:"filateur à Boulzicourt, puis propriétaire à Rethel",b:"vers 1800 — cinquante-deux ans en août 1852",d:"mort entre le 31 août 1852 et le 16 octobre 1870",lv:"p1",src:"X, AW, AX",note:"FRÈRE du Sosa 56 (acte AW). Parrain de son neveu Jules Hubert Harmel en 1827, où l'acte le dit « oncle de l'enfant ». Présent et consentant au mariage de sa fille en 1852."},
+ 59:{nm:"Adélaïde Joséphine Laurence BLANCHART",b:"vers 1809 — quarante-trois ans en août 1852",d:"vivante le 16 octobre 1870, domiciliée à Reims",lv:"p1",src:"X, AX",note:"L'acte de 1852 donne ses prénoms complets et la graphie BLANCHART. Veuve, elle s'est retirée à Reims, où sa fille était morte."},
+ 60:{nm:"= Sosa 58, Hubert HARMEL",job:"filateur à Boulzicourt, puis propriétaire à Rethel",b:"vers 1800",d:"mort entre 1852 et 1870",lv:"p1",src:"X, AW, AX",note:"Le même que le Sosa 58 : Joseph Albert (Sosa 30) et Jeanne Gabrielle (Sosa 29) étaient frère et sœur. C'est le PREMIER implexe de l'arbre."},
+ 61:{nm:"= Sosa 59, Adélaïde Joséphine Laurence BLANCHART",b:"vers 1809",d:"vivante le 16 octobre 1870, domiciliée à Reims",lv:"p1",src:"X, AX",note:"La même que le Sosa 59, par le même implexe."},
+ 62:{nm:"François SAUCOURT",b:"non trouvée",d:"mort avant le 26 février 1890",lv:"p1",src:"W"},
+ 63:{nm:"Martine Françoise BÉNARD",b:"non trouvée",d:"morte avant le 26 février 1890",lv:"p1",src:"W"},
+ 96:{nm:"Jacques Philippe Thomas CAUCHOIS",b:"non trouvée",d:"mort avant mai 1840, en un lieu que son fils ignorait",lv:"p1",src:"S, T",note:"En 1840, son fils dut prêter serment devant l'officier d'état civil qu'il ignorait le lieu du décès et le dernier domicile de son père, et qu'il ne savait rien non plus de ses propres aïeul et aïeule. La branche bute ici sur l'oubli de la famille elle-même."},
+ 97:{nm:"Rosalie EUSTACHE",b:"non trouvée",d:"morte avant mai 1840",lv:"p1",src:"S, T",note:"Son acte de décès fut produit au mariage de son fils en 1840 — il existe donc quelque part. Le prénom vient de l'acte de 1859."},
+ 98:{nm:"Robert André LEFÈVRE",job:"propriétaire — rue de la Liberté à Bernay en 1808, à Grandcamp en 1840",b:"non trouvée",d:"vivant et présent le 11 mai 1840",lv:"p1",src:"T, U",note:"Il avait un frère, Amable Félix Lefèvre, propriétaire à Bernay, qui fut témoin de la naissance de sa fille. Son âge en 1808 tombe au bord de la page : vingt et un ou trente et un ans. L'acte de décès de sa fille, en 1896, le dit défunt, ainsi que sa femme — mais ni l'un ni l'autre n'est mort à Grand-Camp entre 1833 et 1862, ni à Bernay entre 1813 et 1842. Un second fils apparaît alors : Léonidas Arsène Lefèvre, né vers 1820, courtier de commerce à Rouen."},
+ 99:{nm:"Arsène Ursule CAUCHOIS",b:"vers 1783 · Saint-Mathurin de Haute-Épine (Oise)",d:"11 décembre 1842, à 6 h du matin · hameau du Nouveau Monde, Grand-Camp (Eure), à 59 ans",lv:"p1",src:"T, U, Y, Z",note:"Ses prénoms ont longtemps fait difficulté : « Marie Virginie Aimée » dans les deux actes de Bernay (1808 et 1840), « Ursule Arsène » dans l'acte de décès de sa fille en 1896, « Arsène Ursulle » dans son propre acte de décès. C'est ce dernier qui fait foi — et il donne raison à son fils Léonidas Arsène. Les deux actes de Bernay se copient sans doute l'un l'autre. Elle est née dans l'Oise : c'est de là que venaient les Cauchois, et non de l'Eure."},
+ 198:{nm:"Nicolas Thomas CAUCHOIS",job:"receveur général de l'abbaye de Beaupré",b:"vers 1748 — 47 ans en l'an IV",d:"mort avant le 11 décembre 1842",lv:"p1",src:"V, Z, BB",note:"Son métier est donné par le baptême de son fils aîné à Haute-Épine en 1780 : il régissait les biens d'une abbaye cistercienne de l'Oise. Il maria sa fille aînée à Bernay le 26 brumaire an IV et signa l'acte. Né vers 1748, il avait quarante et un ans en 1789 : la branche atteint ici la Révolution."},
+ 199:{nm:"Marie Catherine FLANQUE de la Brétonnière",b:"non trouvée",d:"morte avant le 11 décembre 1842",lv:"p1",src:"V, Z, BB",note:"Dite « demoiselle » au baptême de son fils en 1780, où la particule « de la Brétonnière » est écrite en toutes lettres."}
+};
+
+const REL = {2:"Père",3:"Mère",4:"Grand-père paternel",5:"Grand-mère paternelle",6:"Grand-père maternel",7:"Grand-mère maternelle"};
+const tree=document.getElementById('tree'), scroller=document.getElementById('scroller');
+const sheet=document.getElementById('sheet'), panel=document.getElementById('panel');
+let root=1, hist=[], sel=null;
+
+function gens(){return window.innerWidth<760?3:4}
+function has(n){return P[n*2]||P[n*2+1]}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+
+function card(n){
+  const p=P[n], el=document.createElement('button');
+  el.className='card '+(p?p.lv:'empty');
+  el.dataset.n=n;
+  if(!p){
+    el.classList.add('empty');
+    el.innerHTML='<div class="s">SOSA '+n+'</div><div class="nm" style="font-weight:400">Non trouvé</div>';
+    el.disabled=true;
+    return el;
+  }
+  const line=p.b||p.d||'';
+  el.innerHTML='<div class="s">SOSA '+n+'</div><div class="nm">'+esc(p.nm)+'</div>'+(line?'<div class="dt">'+esc(line)+'</div>':'');
+  return el;
+}
+
+function node(n,depth){
+  const wrap=document.createElement('div');
+  wrap.className='n';
+  const c=card(n);
+  wrap.appendChild(c);
+  if(depth<gens()-1){
+    c.classList.add('link');
+    const up=document.createElement('div');
+    up.className='up';
+    up.appendChild(node(n*2,depth+1));
+    up.appendChild(node(n*2+1,depth+1));
+    wrap.appendChild(up);
+  } else if(has(n)){
+    const b=document.createElement('button');
+    b.className='more';b.textContent='▲';b.dataset.go=n;
+    b.setAttribute('aria-label','Remonter sur cette personne');
+    c.appendChild(b);
+  }
+  return wrap;
+}
+
+
+const SIS=[
+ {nm:"Mélodie GRÈZES",b:"1981",sosa:1,cj:"Éric PÉLIEU",
+  k:[["Zélie PÉLIEU","2011"],["Sacha PÉLIEU","2014"],["Mona PÉLIEU","2016"]]},
+ {nm:"Julie GRÈZES",b:"1983",cj:"Falou FAYE",
+  k:[["Issa FAYE","2021"],["Yuma FAYE","2025"]]},
+ {nm:"Coralie GRÈZES",b:"1986",
+  k:[["Abel PAPAZZONI","2023"],["Thémis PAPAZZONI","2026"]]},
+ {nm:"Maëva GRÈZES",b:"1991",cj:"Kevin BRIONAUD",
+  k:[["Joachim BRIONAUD","2023"],["Billy BRIONAUD","2026"]]}
+];
+
+function famCard(s){
+  let el;
+  if(s.sosa){ el=card(s.sosa); }
+  else{
+    el=document.createElement('div');
+    el.className='card fam p4';
+    el.innerHTML='<div class="famlbl">SŒUR</div><div class="nm">'+esc(s.nm)+'</div>'+
+                 '<div class="dt">Née en '+esc(s.b)+'</div>';
+  }
+  if(s.cj) el.insertAdjacentHTML('beforeend','<div class="cjn">× '+esc(s.cj)+'</div>');
+  return el;
+}
+
+function kidCard(c){
+  const el=document.createElement('div');
+  el.className='card fam kid p4';
+  el.innerHTML='<div class="nm">'+esc(c[0])+'</div><div class="dt">'+esc(c[1])+'</div>';
+  return el;
+}
+
+function famRoot(){
+  const wrap=document.createElement('div');
+  wrap.className='n';
+  const col=document.createElement('div');
+  col.className='sibcol';
+  for(const s of SIS){
+    const row=document.createElement('div');
+    row.className='sib';
+    if(s.k&&s.k.length){
+      const kc=document.createElement('div');
+      kc.className='kidcol';
+      for(const c of s.k){
+        const kr=document.createElement('div');
+        kr.className='kidrow';
+        kr.appendChild(kidCard(c));
+        kc.appendChild(kr);
+      }
+      row.appendChild(kc);
+    }
+    const c=famCard(s);
+    c.classList.add('link');
+    row.appendChild(c);
+    col.appendChild(row);
+  }
+  wrap.appendChild(col);
+  const up=document.createElement('div');
+  up.className='up';
+  up.appendChild(node(2,1));
+  up.appendChild(node(3,1));
+  wrap.appendChild(up);
+  return wrap;
+}
+
+function render(){
+  tree.replaceChildren(root===1?famRoot():node(root,0));
+  const p=P[root];
+  document.getElementById('rootname').textContent=root===1?'':'Racine : '+(p?p.nm:'Sosa '+root);
+  document.getElementById('back').disabled=hist.length===0;
+  document.getElementById('home').className='btn'+(root===1?' on':'');
+  document.getElementById('hint').textContent=(root===1?'À gauche, les quatre sœurs et leurs enfants — informatif, sans numéro Sosa. ':'')+(window.innerWidth<760
+    ? 'Faites glisser l’arbre de droite à gauche. Touchez une personne pour sa fiche, ▲ pour remonter.'
+    : 'Cliquez sur une personne pour sa fiche, sur ▲ pour remonter d’une génération.');
+  scroller.scrollLeft=0;
+  if(root===1){const c=tree.querySelector('.sib .card.link');if(c)scroller.scrollLeft=Math.max(0,c.offsetLeft-14);}
+  if(location.hash!=='#s'+root){history.replaceState(null,'','#s'+root)}
+}
+
+function go(n){ if(n===root)return; hist.push(root); root=n; render(); }
+
+/* ---- vue d'ensemble ---- */
+const GEN=7, RH=11, GAP=2, ROM=['I','II','III','IV','V','VI','VII'];
+let whole=false;
+
+function buildWhole(){
+  const gh=document.getElementById('ghead'), gr=document.getElementById('grid');
+  const cols='repeat('+GEN+',minmax(88px,1fr))';
+  gh.style.gridTemplateColumns=cols; gr.style.gridTemplateColumns=cols;
+  gh.replaceChildren(); gr.replaceChildren();
+  let known=0,total=0,deepest=1;
+  for(let g=1;g<=GEN;g++){
+    const from=1<<(g-1), to=(1<<g)-1, size=to-from+1;
+    let k=0; for(let n=from;n<=to;n++) if(P[n])k++;
+    known+=k; total+=size; if(k)deepest=g;
+    const h=document.createElement('div');
+    h.innerHTML='<b>'+ROM[g-1]+'</b>'+k+' / '+size;
+    gh.appendChild(h);
+    const span=1<<(GEN-g), cellH=span*RH+(span-1)*GAP;
+    const col=document.createElement('div');
+    col.className='col';
+    col.style.gridTemplateRows='repeat('+size+','+cellH+'px)';
+    col.style.gap=GAP+'px';
+    for(let n=from;n<=to;n++){
+      const p=P[n], el=document.createElement('button');
+      el.className='cell '+(p?p.lv:'void')+(cellH<20?' tiny':'')+(cellH>=90?' big':'');
+      el.dataset.n=n;
+      if(!p){ el.disabled=true; el.setAttribute('aria-label','Sosa '+n+' : non trouvé'); }
+      else if(cellH>=40) el.innerHTML='<span class="cs">SOSA '+n+'</span><span class="cn">'+esc(p.nm)+'</span>';
+      else if(cellH>=20) el.innerHTML='<span class="cn">'+esc(p.nm)+'</span>';
+      else { el.title=p.nm; el.setAttribute('aria-label','Sosa '+n+' : '+p.nm); }
+      col.appendChild(el);
+    }
+    gr.appendChild(col);
+  }
+  document.getElementById('wsum').innerHTML=
+    '<b>'+known+' ancêtres identifiés</b> sur les '+total+' que comptent sept générations. '+
+    'Chaque colonne est une génération, chaque case une place Sosa : les cases en pointillé sont celles qui restent à trouver. '+
+    'La remontée atteint la génération '+ROM[deepest-1]+'. Touchez une case pour la fiche.';
+}
+
+const CLOS=[
+ {s:220,t:"Louis Hubert THOMAS",d:"Né vers 1776, marié à Ménerval en brumaire an VIII. Il avait treize ans en 1789 et s’est marié sous le Consulat : sa vie entière tient dans la Révolution et ce qui l’a suivie. Il meurt à Grumesnil en octobre 1848, à soixante-douze ans, quelques jours avant son propre fils. Son acte de décès nomme ses parents, Philippe Marin Thomas et Marie Anne Duputel — relevés, mais laissés hors de l’arbre : ils sont au-delà de la borne."},
+ {s:48,t:"Louis Toussaint CAUCHOIS",d:"Né au Havre le 1er novembre 1789, trois mois et demi après la prise de la Bastille. En 1840, il dut jurer devant l’officier d’état civil qu’il ignorait où son propre père était mort : la famille avait déjà perdu la mémoire de ses origines."},
+ {s:200,t:"Louis Joseph VAVASSEUR",d:"Marié à Fontaine-sous-Préaux le 28 juin 1791, un mardi, deux ans après la prise de la Bastille. Ouvrier tellier, c’est-à-dire tisserand ; son fils sera charpentier, et son arrière-petite-fille épousera un pharmacien de Rouen."},
+ {s:198,t:"Nicolas Thomas CAUCHOIS",d:"Né vers 1748. Il avait quarante et un ans en 1789, et mariait sa fille aînée à Bernay en l’an IV devant l’officier d’état civil de la jeune République. La famille venait de l’Oise."}
+];
+const TODO=[
+ {k:"piste",s:"216 → 219",t:"Les parents de Jean Charles Cuel et de Marie Thérèse Berty",w:"Leurs actes de décès les nommeraient. Les tables décennales de Grumesnil ont été dépouillées aux lettres B et C pour 1853-1862 et 1863-1872 : ni l’un ni l’autre n’y est, alors qu’ils vivaient au hameau de Bouvincourt en 1853, à soixante et cinquante-quatre ans. Reste la décennie 1873-1882 — et l’hypothèse qu’ils aient quitté la commune pour finir leurs jours ailleurs, peut-être là d’où venait leur fils."},
+ {k:"mur",s:"104 → 107",t:"La branche Coutan bute sur Fontainebleau",w:"Deux dates exactes en main — le décès d’Édouard Louis Jules Coutan le 8 février 1855, la naissance de son fils le 5 juillet 1852 — et rien à lire : les AD de Seine-et-Marne répertorient bien les registres de Fontainebleau, mais aucun n’est numérisé. Tout est « en libre accès en salle de lecture ». Il faudra Dammarie-lès-Lys, ou une recherche par correspondance.",o:"AD77, sur place"},
+ {k:"ouvert",s:"216 → 223",t:"Les parents de Jean Charles Cuel et de Marie Thérèse Berty",w:"Le mariage Cuel × Berty est antérieur à octobre 1820 et s’est probablement fait du côté de Saint-Étienne-du-Rouvray, aux portes de Rouen, d’où venait leur fils, et non au pays de Bray. Même chose pour les parents de Zacharie Thomas et de Victoire Eugénie Aubin, mariés avant mars 1832 : leur acte serait à Grumesnil ou dans une commune du canton de Forges."},
+ {k:"piste",s:"112 → 115",t:"Parents de Jacques Joseph Harmel",w:"Leur mariage est antérieur à décembre 1826, date du baptême de leur fils aîné. La base nominative des Ardennes ne le contient pas — elle ne couvre que 289 100 actes du département, son silence ne prouve rien. Il faut ouvrir les registres de La Neuville-lès-Wasigny, de Wasigny ou de Rethel.",o:"AD Ardennes, registres"},
+ {k:"piste",s:"54",t:"Naissance de Charles Hildevert Cuel",w:"Son acte de mariage la date au jour près — commune de Saint-Étienne (Seine-Inférieure), le 15 octobre 1820 — mais la table annuelle de Saint-Étienne-du-Rouvray pour 1820 a été dépouillée à la lettre C sans y trouver un seul Cuel. Ou bien une autre commune portait ce nom avant les fusions, ou bien le nom est à relire sur l’acte. Prochain geste : la table décennale 1813-1822 de la commune, puis un zoom maximal sur l’acte de 1853."},
+ {k:"piste",s:"444 → 447",t:"Les parents de Louis Aubin et de Marianne Victoire Dubois",w:"Tous deux vivants à Grumesnil en 1831, ils ont marié leur fille eux-mêmes. Leur propre mariage est antérieur à mars 1812, et leur fille est née à Saint-Maurice — commune réunie depuis à Quièvrefontaine : c’est là qu’il faut chercher, ou dans les tables décennales de Grumesnil pour leurs décès, qui nommeraient leurs parents."},
+ {k:"ouvert",s:"440 · 441",t:"Philippe Marin THOMAS et Marie Anne DUPUTEL",w:"Nommés par l’acte de décès de leur fils, tous deux déjà morts en 1848. Au-delà de la borne que tu as fixée : relevés, non intégrés. Leur mariage serait antérieur à 1776, du côté d’Héberville ou de Ménerval."},
+ {k:"piste",s:"98",t:"Décès de Robert André Lefèvre",w:"Il a survécu à sa femme, morte en 1842, et était défunt en 1896. Introuvable à Grand-Camp entre 1833 et 1862, ni à Bernay entre 1813 et 1842. Reste Rouen, où vivait son fils Léonidas Arsène, courtier de commerce.",o:"AD76, tables décennales des décès"},
+ {k:"piste",s:"5",t:"Verrouiller Jacqueline Andrieu",w:"Seul maillon de tout l’arbre qui reste PROBABLE : sa filiation tient au recensement de 1936, pas à un acte. Son acte de décès, Rabastens, 6 février 2025, nommerait ses parents.",o:"Mairie de Rabastens"},
+ {k:"piste",s:"100",t:"Naissance de Prosper Levavasseur",w:"Deux actes lui donnent des âges inconciliables — vingt-six ans en 1817, trente-six en 1822 — et le mariage de ses parents, en juin 1791, les dément tous les deux : il est né en 1792 au plus tôt. Chercher la fin du registre paroissial de Fontaine-sous-Préaux, puis l’état civil.",o:"AD76, Fontaine-sous-Préaux"},
+ {k:"mur",s:"46 · 47",t:"Parents d’Euphrasie Céleste Bousquier",w:"Le mariage Bousquet × Bousquier a été cherché dans les dix communes du canton, sans résultat, et la lettre B des mariages de Coufouleux a été reprise le 28 décembre : toujours rien. Son acte de décès est postérieur à 1926 : le Tarn ne le diffusera pas avant 2027-2028.",o:"À demander à la mairie de Coufouleux"},
+ {k:"mur",s:"54",t:"Décès de Charles Hildevert Cuel",w:"Daté au jour près — Grumesnil, 5 mars 1877 — mais illisible : l’état civil de Grumesnil est publié année par année et 1877 manque dans les deux collections, départementale et communale. Le registre existe, il n’est pas numérisé.",o:"AD76, en salle de lecture"},
+ {k:"mur",s:"64 → 67",t:"Grèzes × Ravaille",w:"Deux chemins ont été essayés et refermés. Le mariage n’est pas à Rabastens entre 1853 et 1862. Et le décès de Jean Baptiste Grèzes, qui aurait nommé ses parents, n’est pas davantage à Rabastens : la lettre G des tables décennales des décès a été lue d’un bout à l’autre pour 1883-1892 (deux Grèzes seulement, Albine et Martin Firmin) et pour 1903-1912 (une seule, Julie). Il est donc mort dans la décennie 1893-1902 — à soixante-cinq ou soixante-dix ans — et c’est la seule des trois que les Archives du Tarn ne diffusent pas. Reste à demander l’acte à la mairie de Rabastens, ou à attendre la mise en ligne."},
+ {k:"mur",s:"68 → 71",t:"Vaysse × Delavet",w:"Même résultat qu’au-dessus : rien à la lettre V de Rabastens pour 1853-1862. Voie de contournement : l’acte de naissance d’Ambroisine Vaysse, à Rabastens vers 1866-1867.",o:"AD Tarn, 5 E 220/8"},
+ {k:"piste",s:"36 → 39",t:"Boulzes × Maury",w:"L’acte de naissance de leur fille, lu le 28 décembre, les date enfin : lui trente ans, elle vingt-six en septembre 1898. Leur mariage se place donc entre 1888 et 1898. La table décennale de Beauvais-sur-Tescou 1893-1902 est muette à la lettre B des mariés ; celle de 1883-1892 a sa page des lettres A-B manquante entre les vues 9 et 10, et c’est là qu’il faut revenir — ou chercher dans la commune d’Élisabeth Maury, encore inconnue."},
+ {k:"ouvert",s:"160 → 163",t:"Parents de Jean Andrieu et de Marie Roussel",w:"Leur mariage est antérieur à juillet 1821, à Montmiral ou alentour. La naissance de Jacques Andrieu, en juillet 1821 à Montmiral, est le premier acte à lire.",o:"AD Tarn, Montmiral"},
+ {k:"ouvert",s:"176 → 179",t:"Parents de François Bousquet et de Jeanne Marie Rozemar",w:"Leur mariage est antérieur à février 1811, à Puybegon ou à Giroussens. La naissance de Pierre Bousquet, le 10 février 1811 à Puybegon, viendrait d’abord.",o:"AD Tarn, Puybegon"},
+ {k:"ouvert",s:"182 · 183",t:"Parents de Françoise Ollivet",w:"Elle est morte à Coufouleux le 3 octobre 1827 : son acte de décès est daté au jour près et donnerait son âge et sa filiation.",o:"AD Tarn, 4 E 70/4"},
+ {k:"ouvert",s:"204 → 207",t:"Parents de Dominique Geffroy et de Marie Rose Boulenger",w:"Leur mariage est antérieur à mars 1826, probablement à Elbeuf-sur-Andelle. La naissance de leur fille, le 23 mars 1826, confirmerait d’abord le patronyme Boulenger.",o:"AD76"},
+ {k:"borne",s:"400 → 407",t:"Au-delà de Louis Joseph Vavasseur",w:"L’acte de 1791 nomme déjà les Sosa 400 à 403 : Noël André George Vavassier, mort avant 1791, de Saint-Martin-du-Vivier ; sa femme Marie Anne ; Jean Pelgas et Marie Madeleine Varnier. Ils sont relevés dans le document de synthèse mais non portés ici, la borne étant atteinte.",o:"Sur ton accord"},
+ {k:"borne",s:"396 → 399",t:"Cauchois × Flanque",w:"Au-delà de la borne que tu as fixée. Leur mariage, antérieur à 1775, serait dans l’Oise : la famille venait de Haute-Épine.",o:"AD Oise"}
+];
+const WINS=[
+ "Sosa 222 et 223 — Louis Aubin et Marianne Victoire Dubois, donnés par l’acte de mariage de 1831, retrouvé grâce à la table annuelle de l’année. Le même acte date enfin la naissance du Sosa 110 : le 30 thermidor an VIII.",
+ "Une opposition au mariage, en 1831 — le père de Louis Zacharie Thomas a fait signifier son refus par huissier. Il a fallu deux jugements du tribunal de Neufchâtel et deux arrêts de la Cour royale de Rouen pour marier son fils, et il n’est pas venu à la noce.",
+ "Sosa 220 et 221 — l’acte de décès de Zacharie Thomas nommait ses parents, et celui de son père, mort quelques jours plus tôt, a livré le reste. Louis Hubert Thomas, né vers 1776 et marié à Ménerval en brumaire an VIII, ferme une quatrième branche sur la Révolution.",
+ "L’automne 1848 à Grumesnil — le père et le fils emportés à quelques jours d’intervalle, et une femme de trente-six ans qui reprend seule la terre. C’est elle qu’on retrouve cinq ans plus tard, « propriétaire faisant valoir », conduisant sa fille au mariage.",
+ "Le mur Grèzes × Ravaille a été localisé au lieu d’être contourné : l’acte qui manque est dans la seule décennie que le Tarn ne met pas en ligne. Ce n’est plus une recherche, c’est une demande à faire en mairie.",
+ "Sosa 9, 18 et 19 — l’acte de naissance de Marie Anna Boulzes, aux Couguous : son père était métayer, et non propriétaire comme on le croyait. Les deux parents sont enfin datés, et leur mariage encadré entre 1888 et 1898.",
+ "Sosa 108 à 111 — le mariage de Grumesnil du 21 avril 1853, trouvé parce que l’acte de naissance de leur fille en donnait la date : Jean Charles Cuel et Marie Thérèse Berty, feu Zacharie Thomas et Victoire Eugénie Aubin. Quatre ancêtres d’un coup, et le maire de Grumesnil cesse d’être un homme sans origine.",
+ "Sosa 54 — né le 15 octobre 1820 à Saint-Étienne, en Seine-Inférieure : il n’était pas du pays de Bray. L’homme qui allait administrer Grumesnil pendant des années y était venu d’ailleurs, et s’était installé au hameau de Bouvincourt.",
+ "Sosa 52 à 55 — le mariage de Formerie, dans l’Oise, le 26 novembre 1883 : Édouard Louis Jules Coutan et Céline Marvier, Charles Mildevert Cuel et Victoire Célina Thomas. Deux mères veuves y conduisent leurs enfants, l’une venue de Troyes, l’autre de la commune même.",
+ "Sosa 56 et 57 — Jacques Joseph Harmel et Anne Alexandrine Tranchart, livrés par le baptême du 8 mars 1829. Le père était déjà filateur : Léon Harmel a hérité du métier du Val-des-Bois, il ne l’a pas inventé.",
+ "Sosa 80 à 91 — douze ancêtres de la septième génération en trois actes de mariage tarnais : Gary × Caminade et Andrieu × Milhourat à Salvagnac en 1850, Bousquet × Vialar à Coufouleux en 1849.",
+ "Trois déplacements de famille mis au jour — les Andrieu viennent de Montmiral, les Bousquet de Puybegon par Giroussens, les Coutan de Fontainebleau par Troyes. Chaque fois, c’est le mariage qui a fixé la famille là où on la trouve ensuite.",
+ "Sosa 87 — le patronyme Michin, illisible sur l’acte de mariage de 1850, rendu par l’acte de naissance de sa fille, écrit d’une autre main dix-neuf ans plus tôt.",
+ "Sosa 26, 27 et 28 — trois dates de naissance exactes là où il n’y avait que des âges déclarés : Fontainebleau le 5 juillet 1852, Grumesnil le 11 août 1862 — cette dernière confirmée depuis par son acte de naissance même, La Neuville-lès-Wasigny le 17 février 1829.",
+ "Sosa 54 — il était maire de Grumesnil. Pendant des années, c’est sa main qui a dressé les actes de ses voisins, et c’est sa signature qui ferme chaque page du registre de 1862.",
+ "Sosa 58 à 63 — la branche Harmel-Saucourt, livrée par deux actes de décès de Warmeriville, qui ont révélé que Maurice et Marguerite Harmel, mariés en 1898, étaient cousins germains.",
+ "Sosa 99 — ses vrais prénoms, Arsène Ursule et non Marie Virginie Aimée, et sa naissance dans l’Oise.",
+ "Sosa 198 et 199, 100 à 103, 200 à 203 — les branches normandes, et trois lignées closes sur la Révolution."
+];
+const KLAB={piste:"Piste précise",mur:"Mur documentaire",ouvert:"Non exploré",borne:"Au-delà de la borne"};
+
+function buildProg(){
+  const el=document.getElementById('prog');
+  let known=0,total=0,deepest=1,proved=0;
+  const rows=[];
+  for(let g=1;g<=8;g++){
+    const from=1<<(g-1), to=(1<<g)-1, size=to-from+1;
+    let k=0; for(let n=from;n<=to;n++) if(P[n]){k++;if(P[n].lv==='p1')proved++}
+    known+=k; total+=size; if(k)deepest=g;
+    rows.push({g:g,k:k,size:size});
+  }
+  const rom=['I','II','III','IV','V','VI','VII','VIII'];
+  let h='<p class="psum"><b>'+known+' ancêtres identifiés</b>, dont '+proved+' prouvés par un acte original. '+
+    'La remontée atteint la génération '+rom[deepest-1]+', et '+(CLOS.length>2?'trois':'deux')+' branches sont closes sur la Révolution.</p>';
+  h+='<div class="gbars">';
+  for(const r of rows){
+    const pc=Math.round(100*r.k/r.size);
+    h+='<div class="gb'+(r.k?'':' empty')+'"><span class="gr">'+rom[r.g-1]+'</span>'+
+       '<span class="gt"><span class="gf" style="width:'+pc+'%"></span></span>'+
+       '<span class="gn">'+r.k+' / '+r.size+'</span></div>';
+  }
+  h+='</div>';
+  h+='<p class="pnote">Les générations I à V sont complètes. La VI et la VII avancent de front : chaque acte de mariage retrouvé y livre quatre ancêtres d’un coup.</p>';
+
+  h+='<h2>Branches closes</h2>';
+  for(const c of CLOS){
+    h+='<div class="clos"><span class="cl-s">SOSA '+c.s+'</span><span class="cl-t">'+esc(c.t)+'</span>'+
+       '<div class="cl-d">'+esc(c.d)+'</div></div>';
+  }
+
+  h+='<h2>Acquis du 28 décembre</h2><ul class="wins">';
+  for(const w of WINS) h+='<li>'+esc(w)+'</li>';
+  h+='</ul>';
+
+  for(const k of ['piste','mur','ouvert','borne']){
+    const list=TODO.filter(t=>t.k===k);
+    if(!list.length)continue;
+    h+='<h2>'+KLAB[k]+' <span class="tag'+(k==='piste'?' piste':'')+'">'+list.length+'</span></h2>';
+    for(const t of list){
+      h+='<div class="todo"><div class="tt"><span class="tn">'+esc(t.t)+'</span><span class="ts">SOSA '+esc(t.s)+'</span></div>'+
+         '<div class="tw">'+esc(t.w)+'</div><div class="to">'+esc(t.o)+'</div></div>';
+    }
+  }
+  h+='<p class="pnote">Les recherches déjà menées sans résultat sont consignées dans le document de synthèse, pour ne pas être refaites : dix communes du canton de Rabastens dépouillées, trois décennies de décès à Bernay, le registre paroissial de Grand-Camp, les tables annuelles de Rouen.</p>';
+  el.innerHTML=h;
+}
+
+
+
+let mode='nav';
+function setMode(m){
+  if(m==='prog'){
+    setView(false);
+    mode='prog';
+    document.getElementById('prog').classList.add('on');
+    for(const id of ['scroller','hint','back','home','rootname'])
+      document.getElementById(id).style.display='none';
+    document.getElementById('all').style.display='none';
+    const pb=document.getElementById('progbtn');
+    pb.textContent='← Navigation'; pb.classList.add('on');
+    buildProg();
+    scrollTo(0,0);
+  } else { mode=m; setView(m==='whole'); }
+}
+
+function setView(v){
+  whole=v;
+  const pg=document.getElementById('prog');
+  if(pg){
+    document.getElementById('progbtn').style.display='';
+    pg.classList.remove('on');
+    const pb=document.getElementById('progbtn');
+    pb.textContent='Avancement'; pb.classList.remove('on');
+    document.getElementById('all').style.display='';
+    if(mode==='prog')mode=v?'whole':'nav';
+  }
+  document.getElementById('whole').classList.toggle('on',v);
+  document.getElementById('scroller').style.display=v?'none':'';
+  document.getElementById('hint').style.display=v?'none':'';
+  document.getElementById('back').style.display=v?'none':'';
+  document.getElementById('home').style.display=v?'none':'';
+  document.getElementById('rootname').style.display=v?'none':'';
+  const b=document.getElementById('all');
+  b.textContent=v?'← Navigation':'Arbre entier';
+  b.classList.toggle('on',v);
+  if(v)buildWhole();
+}
+
+function open(n){
+  const p=P[n]; if(!p)return;
+  sel=n;
+  const rows=[];
+  if(p.b)rows.push(['Naissance',p.b]);
+  if(p.m)rows.push(['Mariage',p.m]);
+  if(p.d)rows.push([/vivant/i.test(p.d)?'Dernière trace':'Décès',p.d]);
+  const srcs=(p.src||'').split(',').map(s=>s.trim()).filter(Boolean);
+  panel.innerHTML=
+    '<button class="close" id="x" aria-label="Fermer">×</button>'+
+    '<div class="s">SOSA '+n+(REL[n]&&root===1?' · '+REL[n]:'')+'</div>'+
+    '<h2>'+esc(p.nm)+'</h2>'+
+    (p.job?'<div class="job">'+esc(p.job)+'</div>':'<div class="job"></div>')+
+    '<dl>'+rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>').join('')+'</dl>'+
+    (p.note?'<p class="note">'+esc(p.note)+'</p>':'')+
+    (srcs.length?'<div class="acts">'+srcs.map(k=>'<p><b>Acte '+k+'</b> — '+esc(ACT[k]||'')+'</p>').join('')+'</div>':'')+
+    '<div class="pbar">'+
+      (has(n)?'<button class="btn on" id="focus">Remonter sur cette personne</button>':'')+
+      (root!==1?'<button class="btn" id="desc">Revenir à Mélodie</button>':'')+
+    '</div>';
+  sheet.classList.add('open');
+  panel.scrollTop=0;
+  document.getElementById('x').onclick=close;
+  const f=document.getElementById('focus'); if(f)f.onclick=()=>{close();setView(false);go(n)};
+  const d=document.getElementById('desc'); if(d)d.onclick=()=>{close();setView(false);go(1)};
+}
+function close(){sheet.classList.remove('open');sel=null}
+
+tree.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');
+  if(g){e.stopPropagation();go(+g.dataset.go);return}
+  const c=e.target.closest('.card');
+  if(c&&!c.disabled)open(+c.dataset.n);
+});
+document.getElementById('grid').addEventListener('click',e=>{
+  const c=e.target.closest('.cell');
+  if(c&&!c.disabled)open(+c.dataset.n);
+});
+document.getElementById('all').onclick=()=>setMode(whole?'nav':'whole');
+document.getElementById('progbtn').onclick=()=>setMode(mode==='prog'?'nav':'prog');
+document.getElementById('prog').addEventListener('click',e=>{const c=e.target.closest('[data-n]');if(c)open(+c.dataset.n)});
+document.getElementById('veil').onclick=close;
+document.getElementById('back').onclick=()=>{if(hist.length){root=hist.pop();render()}};
+document.getElementById('home').onclick=()=>{if(root!==1){hist.push(root);root=1;render()}};
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+let w=innerWidth;
+addEventListener('resize',()=>{if(Math.abs(innerWidth-w)>40){w=innerWidth;render();if(whole)buildWhole()}});
+addEventListener('hashchange',()=>{const m=location.hash.match(/^#s(\d+)$/);if(m&&P[+m[1]]&&+m[1]!==root){hist.push(root);root=+m[1];render()}});
+
+document.getElementById('actlist').innerHTML=Object.keys(ACT).map(k=>'<p><b>Acte '+k+'</b> — '+esc(ACT[k])+'</p>').join('');
+const m0=location.hash.match(/^#s(\d+)$/); if(m0&&P[+m0[1]])root=+m0[1];
+render();
+</script>
+</body>
+</html>
