@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Arbre de la famille Pélieu</title>
+<meta name="claude:search" content="Arbre généalogique interactif de la famille Pélieu, sur dix générations. On clique sur un ancêtre pour lire sa fiche, ses sources et le niveau de preuve, on remonte de branche en branche, on cherche un nom ou on affiche l'arbre entier. Frère, sœur, conjoints et enfants, vue faite pour le téléphone. Fond vert forêt, une couleur par branche. Autres noms : ascendance, pedigree, numérotation Sosa.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Young+Serif&display=swap">
+<style>
+:root{color-scheme:light dark;--wood:#123a2a;--limb:#3d8560;--pale:#f3f7ee;--bg:light-dark(#fff,#0c1f17);--ink:light-dark(#10291e,#eaf3ec);--soft:light-dark(#4b6156,#a5bcae);--line:light-dark(#d5dfd7,#28453a);--field:light-dark(#edf3ec,#173428)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 380px;overflow:hidden}
+h1,h2{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.08;margin:0}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #ffd35c;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:860px){html,body{height:auto}body{display:block;overflow:visible;background:var(--bg);padding-bottom:calc(72px + env(safe-area-inset-bottom))}}
+</style></head><body>
+
+<style>
+header{grid-column:1/-1;background:var(--wood);color:var(--pale);display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:14px max(16px,2vw)}
+header h1{font-size:clamp(24px,3vw,34px)}
+header p{margin:0;flex:1 1 200px;color:#c3dbcb;font-size:15px}
+#q{width:min(260px,100%);flex:0 1 260px;height:44px;border:0;border-radius:8px;padding:0 14px;background:var(--pale);color:#10291e;font-size:16px}
+#q::placeholder{color:#4b6156}
+@media(max-width:860px){header{position:sticky;top:0;z-index:5;flex-wrap:nowrap;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;gap:12px}header h1{font-size:21px;flex:none}header p{display:none}#q{flex:1 1 120px}}
+</style>
+<header>
+<h1>La famille Pélieu</h1>
+<p>177 ancêtres nommés, de nos jours jusque vers 1722</p>
+<input id="q" list="noms" placeholder="Chercher un nom" aria-label="Chercher une personne" autocomplete="off"><datalist id="noms"></datalist>
+</header>
+
+<style>
+main{background:var(--wood);position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);color:var(--pale)}
+nav{display:flex;gap:6px;align-items:center;padding:6px max(16px,2vw);overflow-x:auto;white-space:nowrap}
+nav button{background:none;border:0;min-height:44px;padding:0 6px;flex:none;color:#c3dbcb;text-decoration:underline;text-underline-offset:4px}
+nav button[aria-current]{color:#fff;text-decoration:none;font-weight:700}
+#stage{overflow:auto;position:relative;cursor:grab;touch-action:pan-x pan-y}
+#stage.drag{cursor:grabbing;user-select:none}
+#tree{position:relative}
+#tree svg{position:absolute;inset:0;overflow:visible}
+.p{position:absolute;border:0;border-radius:.7em;padding:.35em .8em;text-align:left;color:#10291e;background:var(--c);line-height:1.22;display:flex;flex-direction:column;justify-content:center;transform:translateY(-50%);overflow:hidden}
+.p b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p span{font-size:.93em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p.no{background:var(--wood);color:var(--pale);border:2px dashed #7fb096}
+.p[aria-pressed=true]{box-shadow:0 0 0 3px var(--wood),0 0 0 6px #fff}
+.more{position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%;border:3px solid var(--wood);background:var(--pale);color:#10291e;font-size:22px;line-height:1;padding:0 0 3px}
+#tools{position:absolute;left:max(16px,2vw);bottom:16px;display:flex;gap:8px}
+#tools button{min-width:44px;height:44px;border:0;border-radius:8px;background:var(--pale);color:#10291e;font-weight:600;padding:0 14px;box-shadow:0 2px 0 #08201680}
+#fam,#bar,#list{display:none}
+@media(max-width:860px){
+main{display:block}#stage,#tools{display:none}nav{padding:2px 10px;scrollbar-width:none}
+#fam{display:block;max-width:600px;margin:0 auto;padding:4px 10px 24px}
+#fam button{border:0;border-radius:10px;background:var(--c);color:#10291e;text-align:center;line-height:1.2;padding:8px 5px;min-height:56px;hyphens:auto;overflow-wrap:break-word}
+#fam button b,#fam button span{display:block}
+#fam button span{font-size:12px;margin-top:3px}
+.g4,.g2{display:grid;gap:6px;grid-template-columns:repeat(4,1fr);font-size:13px}.g2{grid-template-columns:1fr 1fr;gap:12px;font-size:16px}
+#fam .g2 button{min-height:64px}#fam .g2 button span{font-size:13px}
+#fam .no{background:none;color:var(--pale);border:2px dashed #7fb096}
+#fam svg{display:block;width:100%;height:22px;fill:none;stroke:var(--limb);stroke-width:8px}
+#fam svg path{vector-effect:non-scaling-stroke}
+.me{background:var(--c);color:#10291e;border-radius:14px;box-shadow:0 0 0 3px var(--wood),0 0 0 6px #fff;padding:14px 16px;text-align:center;margin:3px 6px}
+.me b{display:block;font:400 24px/1.12 "Young Serif",Georgia,serif}.me span{display:block;margin-top:4px;font-size:15px}
+#fam h3{font-size:15px;margin:18px 4px 8px;color:#c3dbcb;font-weight:600}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,46%),1fr));gap:8px;font-size:15px}
+#fam .row button span{font-size:13px}
+#list{max-width:600px;margin:0 auto;padding:4px 16px 24px}
+#list h3{font-size:17px;margin:22px 0 4px}#list h3:first-child{margin-top:8px}
+#list button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:7px 0;border:0;border-bottom:1px solid #2b5a45;background:none;text-align:left;line-height:1.25}
+#list i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--c)}#list b{flex:1;font-weight:600}#list span{flex:none;max-width:44%;color:#c3dbcb;font-size:14px;text-align:right}
+#bar{position:fixed;z-index:6;inset:auto 0 0;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--wood);border-top:1px solid #2b5a45}
+#bar button{flex:1;height:48px;border:0;border-radius:10px;background:#1f5040;color:var(--pale);font-weight:600}#bar button[aria-pressed=true]{background:var(--pale);color:#10291e}
+body.lst #list{display:block}body.lst #fam,body.lst #path,body.lst aside{display:none}body.lst main{min-height:calc(100dvh - 130px)}
+}
+</style>
+<main>
+<nav id="path" aria-label="Chemin dans l'arbre"></nav>
+<div id="stage" tabindex="0" aria-label="Arbre généalogique"><div id="tree"></div></div>
+<div id="fam"></div><div id="list"></div>
+<div id="bar"><button id="b1" type="button" aria-pressed="true">Arbre</button><button id="b2" type="button" aria-pressed="false">Toute la famille</button></div>
+<div id="tools"><button id="all" type="button">Arbre entier</button><button id="out" type="button" aria-label="Réduire">−</button><button id="in" type="button" aria-label="Agrandir">+</button></div>
+</main>
+
+<style>
+aside{overflow:auto;padding:24px 24px 40px;border-left:1px solid var(--line)}
+aside h2{font-size:28px;overflow-wrap:break-word}
+aside h3{font-size:16px;margin:24px 0 8px}
+aside p{margin:8px 0}.soft{color:var(--soft)}
+.go{width:100%;min-height:46px;border:0;border-radius:8px;background:#1d6b49;color:#fff;font-weight:700;margin-top:14px}
+dl{margin:18px 0 0;border-top:1px solid var(--line)}dl div{padding:10px 0;border-bottom:1px solid var(--line)}
+dt{font-weight:700;display:flex;justify-content:space-between;gap:10px;align-items:baseline}dd{margin:2px 0 0}
+em{font-style:normal;font-weight:600;font-size:13px;padding:1px 8px;border-radius:5px;flex:none}
+.P{background:#1d6b49;color:#fff}.B{background:#ffd35c;color:#10291e}.H{background:#ff9878;color:#10291e}.D{background:var(--field)}
+.kin{display:flex;flex-wrap:wrap;gap:8px}.kin button{min-height:44px;border:0;border-radius:8px;background:var(--field);padding:6px 12px;text-align:left;line-height:1.25}
+.kin small{display:block;font-size:13px;color:var(--soft)}
+aside ul{margin:0;padding:0;list-style:none}aside li{padding:9px 0;border-bottom:1px solid var(--line)}
+a{color:light-dark(#12603f,#8fdcb2);overflow-wrap:anywhere}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}details{margin-top:20px}
+@media(max-width:860px){aside{border:0;overflow:visible;max-width:600px;margin:0 auto;padding:8px 16px 32px}aside h2,aside .soft.k,.dup,.go{display:none}dl{margin-top:8px;border-top:0}}
+</style>
+<aside aria-live="polite"><div id="card"></div>
+<details><summary>Que veulent dire les niveaux de preuve ?</summary>
+<p><em class="P">Prouvé</em> L'acte original qui donne l'information a été lu.</p>
+<p><em class="B">Probable</em> Plusieurs indices concordent.</p>
+<p><em class="H">Hypothèse</em> Un arbre de tiers ou un indice isolé.</p>
+<p><em class="D">Déclaré</em> Indiqué par la famille, sans acte lu.</p>
+<p class="soft">Numérotation Sosa : le père porte le double du numéro de son enfant, la mère ce double plus un. Recherches au 24 décembre 2026. Les dates des personnes vivantes ne sont pas affichées.</p></details>
+</aside>
+
+<script>
+{
+const AR='https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/',TL='https://archivesmunicipales.toulouse.fr/4DCGI/Web_RegistreArt',HG='https://archives.haute-garonne.fr/ark:/44805/',NO='https://archivesdepartementales.lenord.fr/ark:/33518/';
+const HP='https://archivesenligne65.fr/archives/acces-thematique/naitre-vivre-et-mourir/les-registres-detat-civil',CH='https://www.archives18.fr/archives-numerisees/registres-paroissiaux-et-etat-civil';
+const g1=AR+'276729/261748:271868:272719:276729/900/1600',g2=AR+'276739/261748:271868:272717:276739/900/1600',g3=AR+'276738/261748:271868:272717:276738/900/1600';
+// Actes : titre, cote, lien
+const A={
+A:['Naissance n° 1, Bordères-Louron, 8 mai 1906','AD Hautes-Pyrénées, naissances 1903-1912, vue 15/40',HP],
+B:['Mariage n° 3, Bordères-Louron, 3 novembre 1903','AD Hautes-Pyrénées, mariages 1903-1912, vue 4/37',HP],
+C:['Naissance n° 190, Vierzon-Ville, 1er décembre 1909','AD Cher, 3E 6981, vue 66/267',CH],
+D:['Mariage n° 11, Vierzon-Ville, 15 février 1909','AD Cher, 3E 6981, vue 88/267',CH],
+E:['Naissance n° 127, Auby, 7 novembre 1922','AD Nord, 3 E 6048, vue 185/382',NO+'w4756pjxcvql/978ecd1b-2a77-4375-8377-3db6c4bc2a4e'],
+F:['Mariage n° 19, Auby, 23 avril 1921','AD Nord, 3 E 6051, vue 329/417',NO+'bd5rtjv02wqh'],
+G:['Naissance de Marthe Cambus, Toulouse, acte du 24 août 1910','Archives municipales de Toulouse, 1E650, vue non relevée'],
+H:['Fiche matricule d\'Henri Cambus, classe 1903, n° 1849','AD Haute-Garonne, 11 R 307',HG+'vta76872d8c46fb045a'],
+I:['Mariage, Toulouse, 13 décembre 1872','Archives municipales de Toulouse, 1E446, vue 256/290',TL+'1E446/ILUMP20795'],
+J:['Naissance n° 204, Toulouse, acte du 2 février 1848','Archives municipales de Toulouse, 1E364, vue 27/291',TL+'1E364/ILUMP20795'],
+K:['Fiche matricule de Jean Pierre François Cancel, classe 1874, n° 671','AD Haute-Garonne, 11 R 31',HG+'vtad06b6b309a8c56dd'],
+L:['Naissance n° 427, Toulouse, acte du 25 février 1854','Archives municipales de Toulouse, 1E382, vue 55/315',TL+'1E382/ILUMP20795'],
+M:['Décès n° 106, Toulouse, acte du 11 janvier 1854','Archives municipales de Toulouse, 1E384, vue 14/463',TL+'1E384/ILUMP20795'],
+N:['Mariage n° 8, Campagne-sur-Arize, 31 décembre 1834','AD Ariège, 1NUM/4E490, pages 30-31/186',g1],
+O:['Mariage n° 7, Campagne-sur-Arize, 25 juillet 1839','AD Ariège, 1NUM/4E490, pages 112-114/186',g1],
+P:['Naissance, Campagne-sur-Arize, 23 floréal an XII','AD Ariège, 1NUM/4E481, page 27/150',g2],
+Q:['Naissance, Campagne-sur-Arize, 30 mars 1809','AD Ariège, 1NUM/4E481, page 102/150',g2],
+R:['Naissance, Campagne-sur-Arize, acte du 27 août 1815','AD Ariège, 1NUM/4E482, page 30/92',g3],
+S:['Naissance n° 9, Campagne-sur-Arize, 4 août 1818','AD Ariège, 1NUM/4E482, page 55/92',g3],
+T:['Naissance n° 1888, Toulon, acte du 24 décembre 1887','AD Var, 7 E 146/383, image 511/521','https://archives.var.fr/'],
+u:['Naissance n° 6, Bordères-Louron, acte du 12 novembre 1878','AD Hautes-Pyrénées, 2 E 3/826, image 3/12',HP],
+v:['Décès n° 8, Bordères-Louron, acte du 24 octobre 1891','AD Hautes-Pyrénées, 2 E 3/891, image 10/11',HP],
+w:['Naissance n° 22, Bordères-Louron, 24 octobre 1829','AD Hautes-Pyrénées, 2 E 3/531, image 7/9',HP],
+x:['Mariage n° 2, Bordères-Louron, 14 juin 1876','AD Hautes-Pyrénées, 2 E 3/816, images 5-6/12',HP],
+y:['Naissance n° 4, Bordères-Louron, acte du 26 mars 1843','AD Hautes-Pyrénées, 2 E 3/607, image 2/13',HP],
+z:['Naissance de Victor Cazaux, n° 7, Bordères-Louron, 23 novembre 1878','AD Hautes-Pyrénées, 2 E 3/826, image 3/12',HP],
+a:['Décès n° 7, Bordères-Louron, 19 mai 1856','AD Hautes-Pyrénées, 2 E 3/698, image 12/15',HP],
+b:['Décès n° 6, Bordères-Louron, août 1874','AD Hautes-Pyrénées, 2 E 3/806, images 6-7/8',HP],
+c:['Décès n° 4, Bordères-Louron, 10 mai 1876','AD Hautes-Pyrénées, 2 E 3/816, image 10/12',HP],
+d:['Naissance n° 11, Bordères-Louron, 1er juin 1811','AD Hautes-Pyrénées, 2 E 3/445, images 5-6/14',HP],
+e:['Naissance de Jean Bertrand Pélieu, n° 14, Bordères-Louron, 10 avril 1821','AD Hautes-Pyrénées, 2 E 3/491, image 4/9',HP],
+f:['Naissance de Pierre Cau, n° 11, Bordères-Louron, 27 août 1836','AD Hautes-Pyrénées, 2 E 3/567, images 4-5/8',HP],
+g:['Décès n° 1, Bordères-Louron, 2 février 1879','AD Hautes-Pyrénées, 2 E 3/831, image 5/8',HP],
+h:['Naissance n° 3, Aucun, 3 avril 1881','AD Hautes-Pyrénées, 2 E 3/248, image 2/5',HP],
+i:['Mariage n° 1, Bordères-Louron, 28 mai 1878','AD Hautes-Pyrénées, 2 E 3/826, images 5-6/12',HP],
+j:['Naissance n° 9, Bordères-Louron, 21 septembre 1860','AD Hautes-Pyrénées, 2 E 3/726, image 4/13',HP],
+k:['Naissance n° 5, Villelongue, 5 juin 1843','AD Hautes-Pyrénées, 2 E 3/226, image 2/3',HP],
+l:['Décès n° 5, Villelongue, 11 avril 1857','AD Hautes-Pyrénées, 2 E 3/303, image 2/4',HP],
+m:['Décès n° 12, Villelongue, 26 août 1877','AD Hautes-Pyrénées, 2 E 3/303, image 4/6',HP],
+n:['Décès n° 8, Bordères-Louron, 8 août 1875','AD Hautes-Pyrénées, 2 E 3/811, image 11/12',HP],
+o:['Décès n° 10, Bordères-Louron, novembre 1886','AD Hautes-Pyrénées, 2 E 3/866, image 12/13',HP],
+p:['Naissance n° 276, Vierzon-Ville, 8 novembre 1882','AD Cher, 3E 4792, image 139/428',CH],
+q:['Mariage n° 3, Villelongue, 9 novembre 1836','AD Hautes-Pyrénées, 473 E DEPOT 21, images 50-51/105',HP],
+r:['Décès n° 8, Beaucens, 4 août 1821','AD Hautes-Pyrénées, 2 E 3/88, images 2-3/5',HP],
+s:['Décès n° 8, Beaucens, 30 novembre 1834','AD Hautes-Pyrénées, 2 E 3/134, image 2/3',HP],
+t:['Décès n° 7, Villelongue, 4 octobre 1827','AD Hautes-Pyrénées, 2 E 3/107, image 2/3',HP],
+U:['Naissance n° 6, Genouilly, acte du 8 février 1856','AD Cher, 3E 2640, image 56/277',CH],
+V:['Naissance n° 39, Genouilly, acte du 23 novembre 1861','AD Cher, 3E 2640, image 156/277',CH],
+Z:['Mariage n° 9, Genouilly, 19 novembre 1881','AD Cher, 3E 5004, image 125/356',CH],
+0:['Recensement de 1911, Vierzon-Ville, 16 rue Victor-Hugo','AD Cher, 6M 0219, image 80/199','https://www.archives18.fr/archives-numerisees/recensement'],
+1:['Décès n° 25, Genouilly, 15 septembre 1880','AD Cher, 3E 5004, image 284/356',CH],
+2:['Mariage n° 9, Genouilly, 11 octobre 1859','AD Cher, 3E 2641, image 87/260',CH],
+3:['Mariage n° 93, Genouilly, 20 décembre 1848','AD Cher, 3E 2639, image 219/488',CH],
+4:['Naissance n° 8, Genouilly, acte du 25 janvier 1825','AD Cher, 3E 1339, image 109/493',CH],
+5:['Naissance n° 33, Genouilly, acte du 15 avril 1832','AD Cher, 3E 1339, image 444/493',CH],
+6:['Naissance n° 80, Genouilly, 3 septembre 1837','AD Cher, 3E 2638, image 233/492',CH],
+7:['Mariage n° 66, Genouilly, 12 octobre 1831','AD Cher, 3E 1339, image 411/493',CH],
+8:['Mariage n° 57, Genouilly, 24 juin 1822','AD Cher, 3E 1338, image 336/387',CH],
+9:['Décès n° 122, Genouilly, acte du 22 novembre 1828','AD Cher, 3E 1339, image 281/493',CH],
+é:['Naissance n° 16, Genouilly, 25 juin 1816','AD Cher, 3E 1338, image 90/387',CH],
+è:['Décès n° 60, Genouilly, acte du 13 août 1819','AD Cher, 3E 1338, image 211/387',CH],
+à:['Décès n° 6, Graçay, 20 janvier 1807','AD Cher, 3E 1347, image 275/489',CH],
+ç:['Naissance n° 2, Graçay, 4 janvier 1807','AD Cher, 3E 1345, images 200-201/474',CH],
+ô:['Naissance n° 10, Campagne-sur-Arize, acte du 16 août 1860','AD Ariège, 1NUM/4E486, page 74/123','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/276734/261748:271868:272717:276734/900/1600'],
+î:['Naissance n° 15, Campagne-sur-Arize, 23 juillet 1828','AD Ariège, 1NUM/4E483, page 43/85','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/276737/261748:271868:272717:276737/900/1600'],
+ù:['Mariage n° 2, Campagne-sur-Arize, 24 juillet 1851','AD Ariège, 1NUM/4E491, pages 161-162','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/276728/261748:271868:272719:276728/900/1600'],
+ê:['Mariage n° 1, Campagne-sur-Arize, 28 janvier 1827','AD Ariège, 1NUM/4E489, pages 51-52/174','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/276731/261748:271868:272719:276731/900/1600'],
+â:['Mariage n° 2, Campagne-sur-Arize, 16 février 1830','AD Ariège, 1NUM/4E489, pages 99-100/174','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/276731/261748:271868:272719:276731/900/1600'],
+ë:['Naissance n° 10, Campagne-sur-Arize, 29 germinal an X (19 avril 1802)','AD Ariège, 1NUM/230EDT/E1, page 195/209','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/280598/261748:271868:272717:280598/900/1600'],
+ï:['Naissance, Campagne-sur-Arize, 1er ventôse an XIII (20 février 1805)','AD Ariège, 1NUM/4E481, page 39/150','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/276739/261748:271868:272717:276739/900/1600'],
+û:['Table décennale, Les Bordes-sur-Arize, 1823-1832','AD Ariège, 1NUM2/2E50, page 5','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/281973/261748:271854:272610:281973/900/1600'],
+œ:['Mariage n° 7, Le Fossat, 6 octobre 1908','AD Ariège, 1NUM/4E5236, page 678/1124','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/401762/261748:271921:273143:401762/900/1600'],
+æ:['Naissance n° 7, Daumazan-sur-Arize, acte du 30 juin 1886','AD Ariège, 1NUM/4E1079, page 14/177','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/279320/261748:271903:272997:279320/900/1600'],
+ñ:['Mariage n° 7, Daumazan-sur-Arize, 25 août 1885','AD Ariège, 1NUM/4E1080, page 10/167','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/279318/261748:271903:272999:279318/900/1600'],
+ö:['Naissance n° 3, Daumazan-sur-Arize, 25 janvier 1869','AD Ariège, 1NUM/4E1075, page 45/184','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/279324/261748:271903:272997:279324/900/1600'],
+ü:['Mariage n° 8, Daumazan-sur-Arize, 8 novembre 1866','AD Ariège, 1NUM/4E1075, page 106/184','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/279324/261748:271903:272999:279324/900/1600'],
+ã:['Décès n° 4, Daumazan-sur-Arize, acte du 5 mars 1857','AD Ariège, 1NUM/4E1074, page 144/223','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/279325/261748:271903:272996:279325/900/1600'],
+õ:['Décès, Daumazan-sur-Arize, acte du 3 décembre 1818','AD Ariège, 1NUM/4E1072, page 137','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/279327/261748:271903:272996:279327/900/1600'],
+ò:['Décès n° 10, Daumazan-sur-Arize, acte du 19 avril 1824','AD Ariège, 1NUM/4E1073, page 27/278','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/279326/261748:271903:272996:279326/900/1600'],
+ì:['Baptême, Daumazan-sur-Arize, 17 janvier 1774','AD Ariège, 1NUM/253EDT/GG2, page 330/569','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/280440/261748:271903:272999:280440/900/1600'],
+á:['Baptême, Daumazan-sur-Arize, 26 juillet 1753','AD Ariège, 1NUM/253EDT/GG2, page 241/569','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/280440/261748:271903:272999:280440/900/1600'],
+ä:['Baptême, Daumazan-sur-Arize, 22 février 1722','AD Ariège, 1NUM/253EDT/GG2, page 67/569','https://mdr-archives.ariege.fr/mdr/index.php/docnumViewer/calculHierarchieDocNum/280440/261748:271903:272999:280440/900/1600'],
+í:['Naissance n° 15, Limalonges, 10 juillet 1881','AD Deux-Sèvres, 4 E 156 4, vue 204/217','https://archives-deux-sevres-vienne.fr/ark:/58825/vtab42e5e0163eed2f2/daogrp/0/1'],
+ó:['Décès n° 18, Limalonges, 23 avril 1908','AD Deux-Sèvres, 4 E 156 18, vue 56/93','https://archives-deux-sevres-vienne.fr/ark:/58825/vta1f121d2502584f02/daogrp/0/1'],
+ú:['Mariage n° 16, Limalonges, 8 octobre 1877','AD Deux-Sèvres, 4 E 156 8, vue 145/190','https://archives-deux-sevres-vienne.fr/ark:/58825/vta628811f002e49172/daogrp/0/1'],
+å:['Naissance n° 18, Linazay, 26 novembre 1850','AD Vienne, 9 E 162 9 4, vue 63/78','https://archives-deux-sevres-vienne.fr/ark:/28387/vta03f9ccdb5f7c483b/daogrp/0/1'],
+ø:['Naissance n° 36, Limalonges, novembre 1857','AD Deux-Sèvres, 4 E 156 3, vue 160/220','https://archives-deux-sevres-vienne.fr/ark:/58825/vta89c34b8a56743f30/daogrp/0/1'],
+ý:['Décès n° 5, Linazay, 6 juin 1872','AD Vienne, 9 E 162 17, vue 54/57','https://archives-deux-sevres-vienne.fr/ark:/28387/vta7004a463762801d5/daogrp/0/1'],
+ÿ:['Mariage, Limalonges, 12 janvier 1835','AD Deux-Sèvres, 4 E 156 6, vue 135/239','https://archives-deux-sevres-vienne.fr/ark:/58825/vtadac7ae3b0fce2fa7/daogrp/0/1'],
+É:['Mariage n° 4, Champagné-le-Sec, 26 avril 1843','AD Vienne, 9 E 62 9, vue 62/111','https://archives-deux-sevres-vienne.fr/ark:/28387/vta36ce1adb17197e13/daogrp/0/1'],
+È:['Naissance n° 2, Linazay, 22 janvier 1844','AD Vienne, 9 E 162 9 4, vue 11/78','https://archives-deux-sevres-vienne.fr/ark:/28387/vta03f9ccdb5f7c483b/daogrp/0/1'],
+À:['Naissance n° 3, Linazay, 17 mars 1815','AD Vienne, 9 E 162 6 2, vue 15/59','https://archives-deux-sevres-vienne.fr/ark:/28387/vtafbb0ae3940f47a72/daogrp/0/1'],
+Ç:['Mariage n° 4, Champagné-le-Sec, 12 mai 1813','AD Vienne, 9 E 62 6 1, vue 4/101','https://archives-deux-sevres-vienne.fr/ark:/28387/vta7f040284dd82b4cd/daogrp/0/1'],
+Ô:['Mariage, Pliboux, 20 avril 1812','AD Deux-Sèvres, 4 E 219 4, vues 77-78/224','https://archives-deux-sevres-vienne.fr/ark:/58825/vtab4c9ad2479c6ad0d/daogrp/0/1'],
+Î:['Mariage, Limalonges, 1er janvier 1817','AD Deux-Sèvres, 4 E 156 5, vues 178-179/241','https://archives-deux-sevres-vienne.fr/ark:/58825/vtaa15ae534cb12fd03/daogrp/0/1'],
+Ê:['Mariage, Linazay, 13 mai 1812','AD Vienne, 9 E 162 4, vues 79-80/81','https://archives-deux-sevres-vienne.fr/ark:/28387/vta9f08a244e994ec94/daogrp/0/1'],
+Â:['Baptême, Pliboux, 10 avril 1774','AD Deux-Sèvres, E DEPOT 60 2 E 207 2, vue 176/365','https://archives-deux-sevres-vienne.fr/ark:/58825/vtafa57dba95ec5a184/daogrp/0/1'],
+Ë:['Mariage, Pliboux, 24 janvier 1769','AD Deux-Sèvres, E DEPOT 60 2 E 207 2, vue 139/365','https://archives-deux-sevres-vienne.fr/ark:/58825/vtafa57dba95ec5a184/daogrp/0/1'],
+Û:['Sépulture, Pliboux, 20 septembre 1770','AD Deux-Sèvres, E DEPOT 60 2 E 207 2, vue 147/365','https://archives-deux-sevres-vienne.fr/ark:/58825/vtafa57dba95ec5a184/daogrp/0/1'],
+Ï:['Décès n° 49, Auby, 19 novembre 1910','AD Nord, 3 E 6052, vue 105/410','https://archivesdepartementales.lenord.fr/ark:/33518/xw9fts570k3h'],
+Ü:['Décès n° 14, Auby, 21 février 1903','AD Nord, 3 E 6052, vue 4/410','https://archivesdepartementales.lenord.fr/ark:/33518/xw9fts570k3h'],
+Ù:['Table des naissances de 1860, Rouffach, n° 114','AD Haut-Rhin, 5 Mi 426/14, page 583/630','https://www.geneanet.org/registres/view/952872/583'],
+Ö:['Naissance n° 114, Rouffach, 28 décembre 1860','AD Haut-Rhin, 5 Mi 426/14, vue 583/631','https://archives68.alsace.eu/ark:/46858/1v6p89j5zh27'],
+Ä:['Mariage n° 3, Rouffach, 1er février 1860','AD Haut-Rhin, 5 Mi 426/17, vues 403-404/464','https://archives68.alsace.eu/ark:/46858/mscjvwprg94q'],
+Ñ:['Mariage n° 1, Rouffach, 4 janvier 1827','AD Haut-Rhin, 5 Mi 426/16, vue 501/674','https://archives68.alsace.eu/ark:/46858/39grvxkfbtp2'],
+Ò:['Mariage n° 18, Rouffach, 5 juillet 1826','AD Haut-Rhin, 5 Mi 426/16, vue 489/674','https://archives68.alsace.eu/ark:/46858/39grvxkfbtp2'],
+Ó:['Décès n° 730, Colmar, 14 novembre 1864','AD Haut-Rhin, 5 Mi 105/92, vue 286/742','https://archives68.alsace.eu/ark:/46858/cjx93h5srtbz'],
+Ú:['Mariage n° 201, Colmar, 13 décembre 1865','AD Haut-Rhin, 5 Mi 105/73, vues 471-472/617','https://archives68.alsace.eu/ark:/46858/8z0g7bpwmdvn'],
+Õ:['Mariage n° 15, Flines-lez-Raches, 8 avril 1913','AD Nord, 3 E 6206, vue 444/470','https://archivesdepartementales.lenord.fr/ark:/33518/41cvg63l2bwp'],
+Ì:['Mariage, Pfaffenheim, 10 janvier 1791','AD Haut-Rhin, EDEPOT/80, BMS 1788-1791, vue 64','https://archives68.alsace.eu/ark:/46858/2ln5vk98h0pf'],
+Í:['Mariage, Pfaffenheim, 18 mai 1795','AD Haut-Rhin, 5 Mi 384/7, vue 26','https://archives68.alsace.eu/ark:/46858/5j3gpz4wlcht'],
+Ã:['Mariage, Pfaffenheim, 30 octobre 1797','AD Haut-Rhin, 5 Mi 384/7, vue 81','https://archives68.alsace.eu/ark:/46858/5j3gpz4wlcht'],
+Å:['Fiançailles, Pfaffenheim, 12 janvier 1765','AD Haut-Rhin, EDEPOT/80, mariages 1759-1787, vue 13/127','https://archives68.alsace.eu/ark:/46858/97wrdcb24zxl'],
+Ø:['Mariage, Pfaffenheim, mai 1746','AD Haut-Rhin, EDEPOT/80, mariages 1715-1759, vue 38/67','https://archives68.alsace.eu/ark:/46858/xlzqv9tngm7j'],
+Ý:['Index des mariages, Pfaffenheim, 1760-1769','AD Haut-Rhin, EDEPOT/80, index 1660-1824, vue 198','https://archives68.alsace.eu/ark:/46858/drs94p8tq3l0'],
+Æ:['Mariage d\'Armand Decoin, frère de Louis, Auby, 22 décembre 1934','AD Nord, 3 E 17087, n° 52, vue 170','https://archivesdepartementales.lenord.fr/ark:/33518/dsbmj0hxg2lw'],
+Œ:['Remariage de Louis Decoin, Auby, 16 février 1935','AD Nord, 3 E 17087, n° 4, vue 173','https://archivesdepartementales.lenord.fr/ark:/33518/dsbmj0hxg2lw'],
+Š:['Décès de Julienne Codevelle, Auby, 17 août 1932','AD Nord, 3 E 17088, n° 62, vue 180','https://archivesdepartementales.lenord.fr/ark:/33518/vw24mb387h0r'],
+Ž:['Arbre Geneanet de Stephanie Verdez (piste, pas une preuve)','Actes de Wanquetin cités par l\'arbre, non lus','https://gw.geneanet.org/niniepompom?lang=fr&n=decoin&p=gustave+henri'],
+Č:['Mariage Codevelle-Schaefflen, Hallines, 12 juillet 1884','AD Pas-de-Calais, relevé FamilySearch (image non consultable)','https://www.familysearch.org/ark:/61903/1:1:6596-LBX8'],
+Ć:['Décès de Godefroy Joseph Codevelle, Hallines, 20 octobre 1890','AD Pas-de-Calais, relevé FamilySearch (image non consultable)','https://www.familysearch.org/ark:/61903/1:1:6596-DZXM'],
+Ł:['Mariage Codevelle-Hornez, Hallines, 2 décembre 1851','AD Pas-de-Calais, relevé FamilySearch (image non consultable)','https://www.familysearch.org/ark:/61903/1:1:65S6-7XDF'],
+Ń:['Naissance de Fideline Hornez, Hallines, 1er juin 1829','AD Pas-de-Calais, relevé FamilySearch (image non consultable)','https://www.familysearch.org/ark:/61903/1:1:65SD-RT84'],
+Ś:['Décès de Fideline Hornez, Hallines, 29 mai 1871','AD Pas-de-Calais, relevé FamilySearch (image non consultable)','https://www.familysearch.org/ark:/61903/1:1:6596-573J'],
+Ź:['Mariage Hornez-Lecreux, Hallines, 14 mai 1823','AD Pas-de-Calais, relevé FamilySearch (image non consultable)','https://www.familysearch.org/ark:/61903/1:1:65S6-3CXD'],
+Ğ:['Décès de Sophie Lecreux, Hallines, 2 décembre 1842','AD Pas-de-Calais, relevé FamilySearch (image non consultable)','https://www.familysearch.org/ark:/61903/1:1:65SD-T4WR'],
+Ř:['Naissance de Joséphine Varet, Noyelle-Vion, 2 février 1829','AD Pas-de-Calais, relevé FamilySearch (image non consultable)','https://www.familysearch.org/ark:/61903/1:1:6536-Y7P2'],
+W:['Notice Wikipédia','Source de tiers, à titre de piste','https://fr.wikipedia.org/wiki/Pierre_Pelieux'],
+X:['Fichier des décès de l\'INSEE','Relevé en ligne, acte non lu','https://www.acte-deces.fr/'],
+Y:['Généalogie publiée par un tiers','Piste, jamais une preuve','https://docplayer.fr/3314537-Pelieu-pierre-gouverneur-france-d-o-m-8-mai-1906-borderes-louron-27-juin-1952-abidjan-x-17-juil-1934-borderes-louron.html']};
+const NT='non trouvé';
+const m4='17 juillet 1934, Bordères-Louron (mention en marge)',m8='3 novembre 1903, Bordères-Louron',m10='6 octobre 1908, Le Fossat (Ariège)',m12='15 février 1909, Vierzon-Ville',m14='23 avril 1921, Auby',m16='14 juin 1876, Bordères-Louron',m20='13 décembre 1872, Toulouse',m40='31 décembre 1834, Campagne-sur-Arize',m42='25 juillet 1839, Campagne-sur-Arize';
+// n: [prénoms, nom, métier, dates courtes, [[événement, texte, niveau]], actes, remarque]
+const D={
+1:['Eric','Pélieu','','né en 1981',[],'',''],
+2:['Jean-Pierre','Pélieu','','',[['Filiation','Confirmée par la famille','D']],'',''],
+3:['Catherine','Poupart','','',[['Filiation','Confirmée par la famille','D']],'',''],
+4:['Pierre François','Pélieu','','1906 – 1952',[['Naissance','8 mai 1906, Bordères-Louron, maison Cazaux','P'],['Mariage',m4,'P'],['Décès','27 juin 1952, Abidjan','B']],'AWY',''],
+5:['Marthe Jeanne Agnès','Cambus','','1910 – 2000',[['Naissance','22 août 1910, Toulouse, 2 place de la Patte d\'Oie','P'],['Mariage',m4,'P'],['Décès','5 février 2000, Lagardelle-sur-Lèze','P']],'GAX','Son grand-père Bertrand Cambus a déclaré sa naissance.'],
+6:['René Paul Aristide','Poupart','','1909 – 2005',[['Naissance','30 novembre 1909, Vierzon-Ville, 16 rue Victor-Hugo','P'],['Décès','12 décembre 2005, Toulouse','B']],'C0X','Son grand-père Louis Barbery est témoin de sa naissance.'],
+7:['Reine Georgette Louise','Decoin','','1922 – 2021',[['Naissance','7 novembre 1922, Auby, 19 cité de la Carbonisation','P'],['Décès','1er juin 2021, Saint-Jean (Haute-Garonne)','B']],'EX',''],
+8:['Jules Dominique Georges','Pélieu','Cultivateur','1878 – 1956',[['Naissance','11 novembre 1878, Bordères-Louron, hameau de Médas','P'],['Mariage',m8,'P'],['Décès','Juillet 1956','H']],'uBY',''],
+9:['Victoire Marie Brigitte','Cazaux','Institutrice publique','1881 – 1963',[['Naissance','3 avril 1881, caserne de gendarmerie d\'Aucun','P'],['Mariage',m8,'P'],['Décès','11 septembre 1963','H']],'hBAY',''],
+10:['Henri Joseph','Cambus','Employé des Postes, puis commis des télégraphes','1883 – 1930',[['Naissance','28 janvier 1883, Chéragas (Algérie), d\'après sa fiche militaire','P'],['Mariage',m10,'P'],['Décès','12 juin 1930, Toulouse, d\'après sa fiche militaire','P']],'HGœ','Service au 2e régiment du génie en Algérie et au Sahara (1904-1907), commis à Paris dès novembre 1907, mobilisé de 1914 à 1919, nommé à Toulouse en 1921.'],
+11:['Françoise Octavie','Cancel','Sans profession','1886 – vers 1976',[['Naissance','29 juin 1886, Daumazan-sur-Arize (Ariège)','P'],['Mariage',m10,'P'],['Décès','26 septembre 1975 ou 1976, Toulouse','B']],'æœG','Le lieu et le jour du décès viennent d\'une note en marge de sa naissance, où l\'année est raturée. La famille indique 1975 à Lagardelle-sur-Lèze.'],
+12:['Aristide','Poupart','Mécanicien','né en 1881',[['Naissance','10 juillet 1881, Limalonges (Deux-Sèvres)','P'],['Mariage',m12,'P'],['Décès',NT,'']],'DCí',''],
+13:['Octavie','Barbery','','née en 1882',[['Naissance','7 novembre 1882, Vierzon-Ville, quai du Bassin','P'],['Mariage',m12,'P'],['Décès',NT,'']],'pDC',''],
+14:['Louis Henri Joseph','Decoin','Journalier','né en 1897',[['Naissance','16 juillet 1897, Wanquetin (Pas-de-Calais)','P'],['Mariage',m14,'P'],['Décès','22 juin 1966, Auby, d\'après un arbre Geneanet ; vivant le 16 février 1935','H']],'FEŒŽ','Veuf en 1932, remarié à Auby le 16 février 1935 avec Suzanne Devincre.'],
+15:['Julienne Madeleine Joseph','Codevelle','Ménagère','1895 – 1932',[['Naissance','14 février 1895, Wizernes (Pas-de-Calais)','P'],['Mariage',m14,'P'],['Décès','17 août 1932, Auby (Nord)','P']],'FEŠ','Veuve d\'Emile Adolphe Thuilliez lors de ce mariage.'],
+16:['Hilaire','Pélieu','Cultivateur','1829 – 1891',[['Naissance','24 octobre 1829, Bordères-Louron','P'],['Mariage',m16,'P'],['Décès','23 octobre 1891, Bordères-Louron, hameau de Médas','P']],'wxvuB',''],
+17:['Françoise','Cau','Institutrice communale, à Ris en 1891','née en 1843',[['Naissance','24 mars 1843, Bordères-Louron','P'],['Mariage',m16,'P'],['Décès','Non trouvé ; vivante le 3 novembre 1903','']],'yxuB',''],
+18:['Jean-Pierre','Cazaux','Gendarme en retraite','né en 1843',[['Naissance','5 juin 1843, Villelongue','P'],['Mariage','28 mai 1878, Bordères-Louron','P'],['Décès','Non trouvé ; vivant le 3 novembre 1903','']],'kihzB','Gendarme à Bordères-Louron en 1878, à Aucun en 1881.'],
+19:['Eudoxie Marie Joséphine','Sens-Jouanot','Ménagère','née en 1860',[['Naissance','21 septembre 1860, Bordères-Louron','P'],['Mariage','28 mai 1878, Bordères-Louron','P'],['Décès','Non trouvé ; vivante le 3 novembre 1903','']],'jihzB',''],
+20:['Jean Bertrand','Cambus','Gendarme à cheval à Montastruc','né en 1843',[['Naissance','11 mars 1843, Campagne-sur-Arize (Ariège)','P'],['Mariage',m20,'P'],['Décès','Non trouvé ; vivant le 24 août 1910','']],'IHG',''],
+21:['Henriette Françoise','Cancel','Tailleuse','née en 1848',[['Naissance','1er février 1848, Toulouse, quartier de la Patte d\'Oie','P'],['Mariage',m20,'P'],['Décès',NT,'']],'JIH',''],
+22:['Léonce Marie','Cancel','Boulanger','1860 – 1920',[['Naissance','15 août 1860, Campagne-sur-Arize','P'],['Mariage','25 août 1885, Daumazan-sur-Arize','P'],['Décès','1920, lieu non trouvé','D']],'ôñæœê','Installé au Fossat en 1908. Son grand-père Jean Cancel était le frère de Jean Pierre Cancel (Sosa 42) : les deux branches Cancel de cet arbre sont une même famille.'],
+23:['Agnès Anna','Dussenty','Ménagère','1869 – 1943',[['Naissance','25 janvier 1869, Daumazan-sur-Arize','P'],['Mariage','25 août 1885, Daumazan-sur-Arize','P'],['Décès','1943, lieu non trouvé','D']],'öñæœ','Son père étant malade, le mariage fut célébré dans la maison familiale, portes et fenêtres ouvertes.'],
+24:['François','Poupart','Cultivateur','1850 – 1908',[['Naissance','26 novembre 1850, Linazay (Vienne), Fortran','P'],['Mariage','8 octobre 1877, Limalonges','P'],['Décès','23 avril 1908, Limalonges','P']],'åúóD',''],
+25:['Marie Clémentine','Touchet','','née en 1857',[['Naissance','5 novembre 1857, Limalonges, village de Dessé','P'],['Mariage','8 octobre 1877, Limalonges','P'],['Décès','Non trouvé ; vivante en 1909 à Limalonges','']],'øúD','Elle a dix-neuf ans à son mariage.'],
+26:['Louis Jacques','Barbery','Boulanger, puis journalier et rentier','né en 1856',[['Naissance','7 février 1856, Genouilly (Cher)','P'],['Mariage','19 novembre 1881, Genouilly','P'],['Décès','Non trouvé ; vivant en 1911 à Vierzon','']],'UZ0pCD','Nom écrit « Barberi » dans les actes de Genouilly ; il signe « Barbery ».'],
+27:['Silvine','Belliard','Couturière','née en 1861',[['Naissance','22 novembre 1861, Genouilly (Cher)','P'],['Mariage','19 novembre 1881, Genouilly','P'],['Décès','Non trouvé ; vivante en 1911 à Vierzon','']],'VZ0pD','Déclarée par erreur comme garçon, « Silvain », à sa naissance ; acte rectifié par jugement en 1881.'],
+28:['Gustave Henri','Decoin','Cultivateur','vivant en 1935',[['Naissance','22 mai 1857, Wanquetin (Pas-de-Calais)','H'],['Mariage','11 avril 1891, Wanquetin','H'],['Décès','Non trouvé ; vivant le 16 février 1935 à Wanquetin','']],'FÆŒŽ','Naissance et mariage d\'après un arbre Geneanet, à vérifier. Le même arbre le dit veuf d\'Aline Pigache.'],
+29:['Alphonsine Athanaïs','Cauchy','Ménagère','morte avant 1935',[['Naissance','4 mars 1869, Wanquetin (Pas-de-Calais)','H'],['Mariage','11 avril 1891, Wanquetin','H'],['Décès','Entre le 23 avril 1921 et le 22 décembre 1934','P']],'FÆŒŽ','Naissance et mariage d\'après un arbre Geneanet, à vérifier.'],
+30:['Constantin Joseph','Codevelle','Ouvrier d\'usine','1854 – 1910',[['Naissance','24 décembre 1854, Wavrans (Pas-de-Calais), d\'après son décès','P'],['Mariage','12 juillet 1884, Hallines (Pas-de-Calais)','B'],['Décès','19 novembre 1910, Auby (Nord), 25 cité du Transvaal','P']],'ÏČF',''],
+31:['Reine','Schaefflen','Ménagère','1860 – 1903',[['Naissance','28 décembre 1860, Rouffach (Haut-Rhin)','B'],['Mariage','12 juillet 1884, Hallines (Pas-de-Calais)','B'],['Décès','21 février 1903, Auby (Nord)','P']],'ČÜÖÙÕÏF','Son acte de décès la dit née à Colmar, mais aucune Reine Schaefflen n\'y est née de 1858 à 1862. Son père vivait à Colmar quand elle était enfant. L\'identité de son père est prouvée ; celle de sa mère, Reine Birgaentzlen, est confirmée par le relevé de son mariage de 1884, dont l\'image reste à lire.'],
+32:['Jean Louis','Pélieu','Cultivateur','vers 1792 – 1856',[['Naissance','Vers 1791-1793 (28 ans en 1821, 38 ans en 1829, 63 ans en 1856)',''],['Mariage','Non trouvé ; avant le 10 avril 1821',''],['Décès','19 mai 1856, Bordères-Louron, quartier de Médas','P']],'wxea',''],
+33:['Jeanne Marie','Lajus','Ménagère','vers 1786 – 1874',[['Naissance','Vers 1786 (88 ans en 1874)',''],['Mariage','Non trouvé ; avant le 10 avril 1821',''],['Décès','15 août 1874, Bordères-Louron, hameau de Médas','P']],'wxeb','Orthographe du nom à vérifier.'],
+34:['Dominique','Cau','Cultivateur','1811 – 1876',[['Naissance','1er juin 1811, Bordères-Louron','P'],['Mariage','Non trouvé ; avant le 27 août 1836',''],['Décès','10 mai 1876, Bordères-Louron, quartier de la Carrère','P']],'dfyxc',''],
+35:['Georgine','Chateu','Ménagère','vers 1807 – 1879',[['Naissance','Vers 1807-1808 (35 ans en 1843, 69 ans en 1876)',''],['Mariage','Non trouvé ; avant le 27 août 1836',''],['Décès','2 février 1879, Bordères-Louron, quartier de la Carrère','P']],'fyxg',''],
+36:['Antoine','Cazaux','Tailleur de pierre','vers 1795 – 1857',[['Naissance','Vers 1793-1796 (43 ans en 1836, 47 ans en 1843, 62 ans en 1857)',''],['Mariage','9 novembre 1836, Villelongue','P'],['Décès','11 avril 1857, Villelongue','P']],'qikl','Veuf de Louise Poueymiro, sœur de Jacqueline, morte le 21 février 1831 à Villelongue.'],
+37:['Jacqueline','Poueymiro','Ménagère','vers 1807 – 1877',[['Naissance','Vers 1807-1808 (28 ans en 1836, 36 ans en 1843)',''],['Mariage','9 novembre 1836, Villelongue','P'],['Décès','25 août 1877, Villelongue','P']],'qikm','Nom écrit de plusieurs façons selon les actes.'],
+38:['Dominique','Sens-Jouanot','Cultivateur','vers 1815 – 1875',[['Naissance','Vers 1815-1816 (45 ans en 1860, 59 ans en 1875)',''],['Mariage','Non trouvé ; avant le 21 septembre 1860',''],['Décès','8 août 1875, Bordères-Louron, quartier du Trépadé','P']],'ijn',''],
+39:['Brigitte','Claverie','Ménagère','vers 1821 – 1886',[['Naissance','Vers 1821-1822 (38 ans en 1860, 65 ans en 1886)',''],['Mariage','Non trouvé ; avant le 21 septembre 1860',''],['Décès','10 novembre 1886, Bordères-Louron, quartier du Trépadé','P']],'ijo',''],
+40:['Guillaume','Cambus','Tailleur d\'habits','né en 1804',[['Naissance','13 mai 1804 (23 floréal an XII), Campagne-sur-Arize','P'],['Mariage',m40,'P'],['Décès','Avant le 13 décembre 1872','P']],'PNI',''],
+41:['Anne','Bourdin','Couturière, puis ménagère','née en 1809',[['Naissance','30 mars 1809, Campagne-sur-Arize','P'],['Mariage',m40,'P'],['Décès','Non trouvé ; vivante le 13 décembre 1872','']],'QNI','Son père la reconnaît dans l\'acte de naissance.'],
+42:['Jean Pierre','Cancel','Boulanger','1815 – 1854',[['Naissance','26 août 1815, Campagne-sur-Arize','P'],['Mariage',m42,'P'],['Décès','10 janvier 1854, Toulouse, rond-point de la Patte d\'Oie','P']],'ROML',''],
+43:['Marie','Pons','Sans profession','née en 1818',[['Naissance','4 août 1818, Campagne-sur-Arize','P'],['Mariage',m42,'P'],['Décès','Non trouvé ; vivante le 13 décembre 1872 à Toulouse','']],'SOI','Son grand-père François Bergé est témoin de sa naissance.'],
+44:['François George','Cancel','Boulanger','né en 1828',[['Naissance','23 juillet 1828, Campagne-sur-Arize','P'],['Mariage','24 juillet 1851, Campagne-sur-Arize','P'],['Décès','Non trouvé ; vivant le 16 août 1860','']],'îùô',''],
+45:['Catherine Célina','Lasserre','Ménagère','née en 1831',[['Naissance','11 mai 1831, les Salenques, commune des Bordes-sur-Arize','P'],['Mariage','24 juillet 1851, Campagne-sur-Arize','P'],['Décès','Non trouvé ; vivante le 16 août 1860','']],'ùôû',''],
+88:['Jean','Cancel','Boulanger','né en 1799',[['Naissance','7 novembre 1799 (16 brumaire an VIII), d\'après son mariage','P'],['Mariage','28 janvier 1827, Campagne-sur-Arize','P'],['Décès','Non trouvé ; vivant le 24 juillet 1851','']],'êîù','Frère de Jean Pierre Cancel (Sosa 42). Ses parents sont donc François Cancel et Anne Capdefosse, déjà présents dans l\'arbre (Sosa 84 et 85).'],
+89:['Marie Bernarde','Bordes','Ménagère','née en 1805',[['Naissance','20 février 1805, Campagne-sur-Arize','P'],['Mariage','28 janvier 1827, Campagne-sur-Arize','P'],['Décès','Non trouvé ; vivante le 24 juillet 1851','']],'ïêîù',''],
+90:['Pierre Georges','Lasserre','Meunier','né vers 1800',[['Naissance','Vers 1799-1800 (30 ans en 1830), lieu non trouvé','P'],['Mariage','16 février 1830, Campagne-sur-Arize','P'],['Décès','Non trouvé ; vivant le 24 juillet 1851','']],'âù','Installé aux Salenques, commune des Bordes-sur-Arize.'],
+91:['Françoise','Dupias','Ménagère','née en 1802',[['Naissance','19 avril 1802, Campagne-sur-Arize','P'],['Mariage','16 février 1830, Campagne-sur-Arize','P'],['Décès','Non trouvé ; vivante le 24 juillet 1851','']],'ëâù','Elle porte le prénom d\'une sœur aînée, morte à deux ans en juin 1801.'],
+178:['Guillaume','Bordes','Maréchal-ferrant','né vers 1776',[['Naissance','Vers 1776 (29 ans en 1805)','P'],['Mariage',NT,''],['Décès','Non trouvé ; vivant le 28 janvier 1827','']],'ïê',''],
+179:['Marie','Piquemal','','vivante en 1805',[['Naissance',NT,''],['Mariage',NT,''],['Décès',NT,'']],'ïê',''],
+180:['Jacques','Lasserre','Meunier','vivant en 1830',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Non trouvé ; vivant le 16 février 1830','']],'â',''],
+181:['Françoise','Galy','','',[['Naissance',NT,''],['Mariage',NT,''],['Décès',NT,'']],'â',''],
+182:['Jean Pierre','Dupias','Cultivateur','vivant en 1830',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Non trouvé ; vivant le 16 février 1830','']],'âë',''],
+183:['Catherine','Lasserre','','',[['Naissance',NT,''],['Mariage',NT,''],['Décès',NT,'']],'âë','Lien avec l\'autre famille Lasserre de cette branche non établi.'],
+46:['Cyprien','Dussenty','Propriétaire cultivateur','1810 – 1887',[['Naissance','20 mars 1810, Daumazan-sur-Arize, d\'après son mariage','P'],['Mariage','8 novembre 1866, Daumazan-sur-Arize','P'],['Décès','1887, lieu non trouvé','D']],'üöñ',''],
+47:['Jeanne Marie Joséphine','Binet','Couturière','1847 – 1912',[['Naissance','23 juin 1847, Daumazan-sur-Arize, d\'après son mariage','P'],['Mariage','8 novembre 1866, Daumazan-sur-Arize','P'],['Décès','1912, lieu non trouvé','D']],'üöñ','Trente-sept ans de moins que son mari.'],
+92:['Pierre Antoine','Dussenty','Propriétaire cultivateur','1774 – 1857',[['Baptême','17 janvier 1774, Daumazan-sur-Arize, hameau de Barraca','P'],['Mariage',NT,''],['Décès','4 mars 1857, hameau de Barraca, Daumazan-sur-Arize','P']],'ìãõü','Appelé Antoine dans la plupart des actes. Son grand-père Pierre Audouin est son parrain. Le nom du hameau est une lecture probable.'],
+93:['Jeanne','Vidal','','morte avant 1866',[['Naissance',NT,''],['Mariage',NT,''],['Décès','3 septembre, années 1840, Daumazan-sur-Arize, d\'après le mariage de son fils','B']],'ü',''],
+94:['Pierre','Binet','Cultivateur','vivant en 1866',[['Naissance','Vers 1800, âge difficile à lire dans l\'acte de 1866','B'],['Mariage',NT,''],['Décès','Non trouvé ; vivant le 8 novembre 1866','']],'ü',''],
+95:['Jeanne','Fossé','Ménagère','née vers 1818',[['Naissance','Vers 1818 (48 ans en 1866)','P'],['Mariage',NT,''],['Décès','Non trouvé ; vivante le 8 novembre 1866','']],'ü',''],
+184:['Guillaume','Dussenty','Ménager (paysan aisé)','vers 1732 – 1824',[['Naissance','Vers 1732 (92 ans en 1824)','P'],['Mariage',NT,''],['Décès','18 avril 1824, hameau de Barraca, Daumazan-sur-Arize','P']],'ìãò','Mort à 92 ans.'],
+185:['Élisabeth','Audouin','','1753 – 1818',[['Naissance','26 juillet 1753, Daumazan-sur-Arize','P'],['Mariage',NT,''],['Décès','2 décembre 1818, hameau de Barraca, Daumazan-sur-Arize','P']],'áìãõò','Son fils Antoine déclare son décès.'],
+368:['Luc','Dussenty','','mort avant 1824',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Non trouvé ; mort avant le 19 avril 1824','P']],'ò','Prénom : lecture probable.'],
+369:['Bertrande','Servan','','',[['Naissance',NT,''],['Mariage',NT,''],['Décès',NT,'']],'ò','Prénom et nom : lectures probables.'],
+370:['Pierre','Audouin','Brassier, d\'après la famille','né en 1722',[['Naissance','22 février 1722, Daumazan-sur-Arize','B'],['Mariage',NT,''],['Décès','Non trouvé ; vivant le 17 janvier 1774, mort avant décembre 1818','P']],'äáìõ','Parrain de son petit-fils Pierre Antoine Dussenty en 1774. Son baptême correspond par le nom, l\'âge et la commune ; aucun acte lu ne le relie encore directement à Jeanne Marie Vigneau.'],
+371:['Jeanne Marie','Vigneau','','vivante en 1753',[['Naissance',NT,''],['Mariage',NT,''],['Décès',NT,'']],'áõ','Appelée « Marie Vignes » dans l\'acte de décès de sa fille en 1818.'],
+740:['Antoine','Audouin','','vivant en 1722',[['Père de Pierre','D\'après le baptême de 1722','B'],['Naissance',NT,''],['Mariage',NT,''],['Décès',NT,'']],'ä',''],
+741:['Marie','Claverie','','vivante en 1722',[['Mère de Pierre','D\'après le baptême de 1722','B'],['Naissance',NT,''],['Mariage',NT,''],['Décès',NT,'']],'ä','Nom transmis sous la forme « Laverie ». Le parrain de Pierre, Antoine Claverie, signe l\'acte de baptême.'],
+48:['François','Poupart','Cultivateur','né en 1815',[['Naissance','17 mars 1815, Linazay (Vienne), déclaré « Pierre »','P'],['Mariage','26 avril 1843, Champagné-le-Sec (Vienne)','P'],['Décès','Non trouvé ; vivant le 8 octobre 1877, mort avant avril 1908','P']],'ÀÉÈåúó','Déclaré et marié sous le prénom de Pierre, comme son père, il est appelé François dans tous les actes suivants. Il vit à Fortran, commune de Linazay.'],
+49:['Geneviève','Cognac','','1820 – 1872',[['Naissance','3 janvier 1820, Champagné-le-Sec (Vienne), Chaumillon, d\'après son mariage','P'],['Mariage','26 avril 1843, Champagné-le-Sec','P'],['Décès','6 juin 1872, Linazay, Fortran','P']],'ÉÈýåú','L\'acte de décès de son fils, en 1908, la nomme Marie.'],
+50:['Pierre','Touchet','Cultivateur','né en 1813',[['Naissance','26 mars 1813, Pliboux (Deux-Sèvres), d\'après son mariage','P'],['Mariage','12 janvier 1835, Limalonges','P'],['Décès','Non trouvé ; vivant le 8 octobre 1877','']],'ÿøú','Il vit au village de Dessé, commune de Limalonges.'],
+51:['Jeanne','Texier','','née en 1817',[['Naissance','24 décembre 1817, Limalonges, d\'après son mariage','P'],['Mariage','12 janvier 1835, Limalonges','P'],['Décès','Non trouvé ; vivante le 8 octobre 1877','']],'ÿøú','Elle a dix-sept ans à son mariage.'],
+98:['Pierre','Cognac','Cultivateur, propriétaire','né en 1793',[['Baptême','17 septembre 1793, Champagné-le-Sec (Vienne), d\'après son mariage','P'],['Mariage','12 mai 1813, Champagné-le-Sec','P'],['Décès','Non trouvé ; vivant le 26 avril 1843, mort avant juin 1872','P']],'ÇÉý','Il se marie à dix-neuf ans, trois mois après la mort de son père.'],
+99:['Catherine','Surreau','','née en 1795',[['Baptême','7 février 1795 (19 pluviôse an III), d\'après son mariage','P'],['Mariage','12 mai 1813, Champagné-le-Sec','P'],['Décès','Non trouvé ; vivante le 6 juin 1872','']],'ÇÉý','En 1872, elle vit toujours à Chaumillon, commune de Champagné-le-Sec.'],
+100:['Jean','Touchet','Meunier, puis cultivateur','né en 1778',[['Naissance','25 juillet 1778, Limalonges, d\'après son mariage','P'],['Mariage','20 avril 1812, Pliboux (Deux-Sèvres)','P'],['Décès','Non trouvé ; vivant le 12 janvier 1835','']],'Ôÿ','Sa mère, restée à Rochefort, envoie son accord au mariage par acte de notaire.'],
+101:['Françoise','Betin','','1774 – 1833',[['Baptême','10 avril 1774, Pliboux, née le jour même','P'],['Mariage','20 avril 1812, Pliboux','P'],['Décès','8 mars 1833, Limalonges, d\'après le mariage de son fils','P']],'ÂÔÿ','Elle a trente-huit ans à la naissance de son fils Pierre.'],
+102:['François','Texier','Cultivateur','né en 1798',[['Naissance','13 mars 1798 (23 ventôse an VI), Limalonges, d\'après son mariage','P'],['Mariage','1er janvier 1817, Limalonges','P'],['Décès','Non trouvé ; vivant le 12 janvier 1835','']],'Îÿ','Il se marie à dix-huit ans.'],
+103:['Marie','Martin','','née en 1795',[['Naissance','22 décembre 1795 (1er nivôse an IV), Limalonges, d\'après son mariage','P'],['Mariage','1er janvier 1817, Limalonges','P'],['Décès','Non trouvé ; vivante le 12 janvier 1835','']],'Îÿ',''],
+96:['Pierre','Poupart','Tisserand, puis cultivateur','né vers 1774',[['Naissance','Vers 1774, d\'après son âge en 1843 ; lieu non trouvé','B'],['Mariage','13 mai 1812, Linazay (Vienne)','P'],['Décès','Non trouvé ; vivant le 26 avril 1843','']],'ÊÀÉ','Il vient de Saint-Pierre-d\'Exideuil et s\'installe à Fortran, commune de Linazay.'],
+97:['Jeanne','Surreau','','née vers 1786-1791',[['Naissance','Linazay, d\'après son mariage ; 21 ans en 1812, 57 ans en 1843','B'],['Mariage','13 mai 1812, Linazay','P'],['Décès','Non trouvé ; vivante le 26 avril 1843','']],'ÊÀÉ','La table du registre la nomme Françoise par erreur ; l\'acte dit bien Jeanne.'],
+196:['Pierre','Cognac','Cultivateur','mort en 1813',[['Naissance',NT,''],['Mariage',NT,''],['Décès','17 février 1813, d\'après le mariage de son fils','P']],'Ç',''],
+197:['Catherine','Trouvé','','vivante en 1813',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Non trouvé ; vivante le 12 mai 1813','']],'Ç',''],
+198:['Jacques','Surreau','Cultivateur','vivant en 1813',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Non trouvé ; vivant le 12 mai 1813','']],'Ç','Il vit à Chaumillon, commune de Champagné-le-Sec.'],
+199:['Jeanne','Fouché','','morte en 1811',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Septembre 1811, acte délivré par le maire de Chaunay (Vienne)','P']],'Ç',''],
+200:['Jacques','Touchet','Cultivateur','mort avant 1812',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Avant le 20 avril 1812','P']],'Ô',''],
+201:['Madeleine','Raffoux','','vivante en 1812',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Non trouvé ; vivante le 20 avril 1812, à Rochefort','']],'Ô',''],
+204:['Pierre','Texier','Tisserand','né vers 1765',[['Naissance','Vers 1765, d\'après son âge en 1817 ; lieu non trouvé','B'],['Mariage',NT,''],['Décès','Non trouvé ; vivant le 1er janvier 1817','']],'Î','Il vit au village de Dessé, commune de Limalonges.'],
+205:['Jeanne','Terrasson','','vivante en 1817',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Non trouvé ; vivante le 1er janvier 1817','']],'Î',''],
+206:['Pierre','Martin','Cultivateur','né vers 1761',[['Naissance','Vers 1761, d\'après son âge en 1817 ; lieu non trouvé','B'],['Mariage',NT,''],['Décès','Non trouvé ; vivant le 1er janvier 1817','']],'Î','Il vit au village de Dessé, commune de Limalonges.'],
+207:['Françoise','Suraud','','vivante en 1817',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Non trouvé ; vivante le 1er janvier 1817','']],'Î',''],
+192:['François','Poupart','','vivait avant 1812',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Non trouvé ; dit absent le 13 mai 1812','']],'Ê','Domicile : Saint-Pierre-d\'Exideuil (Vienne).'],
+193:['Madeleine','Bourdain','','morte avant 1812',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Avant le 13 mai 1812','P']],'Ê',''],
+194:['François','Surreau','Cultivateur','vivant en 1812',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Non trouvé ; vivant le 13 mai 1812, à Linazay','']],'Ê',''],
+195:['Françoise','Picant','','citée en 1812',[['Naissance',NT,''],['Mariage',NT,''],['Décès',NT,'']],'Ê','Nom de lecture probable.'],
+202:['François','Betin','Cultivateur','né vers 1739',[['Naissance','Vers 1739, d\'après son âge en 1812 ; lieu non trouvé','B'],['Mariage','24 janvier 1769, Pliboux','P'],['Décès','Non trouvé ; vivant le 20 avril 1812','']],'ËÛÂÔ','À 73 ans, il est témoin au mariage de sa fille.'],
+203:['Françoise','Maupetit','','vivante en 1812',[['Naissance','Non trouvé ; mineure à son mariage en 1769',''],['Mariage','24 janvier 1769, Pliboux','P'],['Décès','Non trouvé ; vivante le 20 avril 1812','']],'ËÂÔ',''],
+404:['Pierre','Betin','','mort avant 1769',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Avant le 24 janvier 1769','P']],'Ë',''],
+405:['Jeanne','Epinoux','','morte avant 1769',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Avant le 24 janvier 1769','P']],'Ë',''],
+406:['René','Maupetit','','vivant en 1770',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Non trouvé ; vivant le 20 septembre 1770','']],'ËÛ','En 1770, il assiste à l\'enterrement de son petit-fils François, âgé de neuf mois.'],
+407:['Marie','Mauduit','','morte avant 1769',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Avant le 24 janvier 1769','P']],'Ë',''],
+60:['Godefroy Joseph','Codevelle','','vers 1823 – 1890',[['Naissance','Vers 1823, d\'après son décès','B'],['Mariage','2 décembre 1851, Hallines','B'],['Décès','Octobre 1890, Hallines (acte du 20)','B']],'ÏĆŁ','Appelé seulement Joseph dans le décès de son fils ; identifié par son épouse, Fideline Hornez.'],
+61:['Fideline Josèphe','Hornez','','1829 – 1871',[['Naissance','1829, Hallines (acte du 1er juin)','B'],['Mariage','2 décembre 1851, Hallines','B'],['Décès','Mai 1871, Hallines (acte du 29)','B']],'ÏŁŃŚ',''],
+62:['Joseph','Schaefflen','Ouvrier faiseur de navettes, tourneur','né en 1832, vivant en 1913',[['Naissance','28 janvier 1832, Rouffach (Haut-Rhin)','P'],['Mariage','1er février 1860, Rouffach','P'],['Remariage','13 décembre 1865, Colmar, avec Marie Madeleine Schorter','P'],['Décès','Non trouvé ; vivant le 15 mars 1913 à Wavrans-sur-l\'Aa (Pas-de-Calais)','']],'ÄÖÚÕ','À 81 ans, il consent au mariage de sa petite-fille Julienne Codevelle.'],
+63:['Reine Marie Anne','Birgaentzlen','Ouvrière de fabrique','1833 – 1864',[['Naissance','31 mai 1833, Rouffach (Haut-Rhin)','P'],['Mariage','1er février 1860, Rouffach','P'],['Décès','14 novembre 1864, Colmar','P']],'ČÄÖÓÚ','Sa fille Reine n\'avait pas encore 4 ans à sa mort. Lien déduit de plusieurs actes et confirmé par le relevé du mariage de sa fille en 1884.'],
+124:['François Joseph','Schaefflen','Vigneron, puis journalier','1796 – 1847',[['Naissance','28 mars 1796, Pfaffenheim (Haut-Rhin)','P'],['Mariage','4 janvier 1827, Rouffach','P'],['Décès','14 avril 1847, Rouffach','P']],'ÑÄ','Nom écrit « Schaefflé » à son mariage.'],
+125:['Ursule','Schaetzlé','','1800 – 1855',[['Naissance','29 mai 1800, Rouffach (Haut-Rhin)','P'],['Mariage','4 janvier 1827, Rouffach','P'],['Décès','8 décembre 1855, Rouffach (année de lecture probable)','B']],'ÑÄ',''],
+126:['Martin','Birgaentzlen','Tisserand, puis journalier','1798 – 1846',[['Naissance','9 avril 1798, Pfaffenheim (Haut-Rhin)','P'],['Mariage','5 juillet 1826, Rouffach','P'],['Décès','14 juillet 1846, Rouffach','P']],'ÒÄ','Nom écrit « Birgentzlé » à son mariage.'],
+127:['Marie Anne','Brenner','','née en 1791',[['Naissance','10 octobre 1791, Rouffach (Haut-Rhin)','P'],['Mariage','5 juillet 1826, Rouffach','P'],['Décès','Non trouvé ; vivante le 1er février 1860','']],'ÒÄ',''],
+248:['François Joseph','Schaefflen','Vigneron','né en 1768',[['Naissance','1er avril 1768, Pfaffenheim (Haut-Rhin)','P'],['Mariage','18 mai 1795, Pfaffenheim','P'],['Décès','Non trouvé ; vivant le 4 janvier 1827','']],'ÍÑ',''],
+249:['Madeleine','Wintzenrieth','','née en 1777',[['Naissance','1er avril 1777, Pfaffenheim (Haut-Rhin)','P'],['Mariage','18 mai 1795, Pfaffenheim','P'],['Décès','Non trouvé ; vivante le 4 janvier 1827','']],'ÍÑ',''],
+250:['Martin','Schaetzlé','Vigneron','né en 1776',[['Naissance','15 octobre 1776, Rouffach (Haut-Rhin), jour de lecture probable','B'],['Mariage','30 octobre 1797, Pfaffenheim','P'],['Décès','Non trouvé ; vivant le 4 janvier 1827','']],'ÃÑ',''],
+251:['Ursule','Meistermann','','1776 – 1821',[['Naissance','18 octobre 1776, Pfaffenheim (Haut-Rhin)','P'],['Mariage','30 octobre 1797, Pfaffenheim','P'],['Décès','2 octobre 1821, Rouffach','P']],'ÃÑ',''],
+252:['Protais','Birgaentzlen','Tisserand','vers 1765 – 1826',[['Naissance','Vers 1765 (25 ans en 1791)','P'],['Mariage','10 janvier 1791, Pfaffenheim','P'],['Décès','24 avril 1826, Pfaffenheim','P']],'ÌÒ',''],
+253:['Marie Anne','Leist','','née vers 1762-1767',[['Naissance','Vers 1762-1767 (28 ans en 1791, 59 ans en 1826)','P'],['Mariage','10 janvier 1791, Pfaffenheim','P'],['Décès','Non trouvé ; vivante le 5 juillet 1826','']],'ÌÒ',''],
+254:['Joseph','Brenner','Journalier','mort en 1810',[['Naissance',NT,''],['Mariage',NT,''],['Décès','4 mars 1810, Rouffach','P']],'Ò',''],
+255:['Reine','Gall','','morte en 1822',[['Naissance',NT,''],['Mariage',NT,''],['Décès','15 novembre 1822, Rouffach','P']],'Ò',''],
+496:['Louis','Schaefflen','Vigneron','né vers 1732',[['Naissance','Vers 1732 (63 ans en 1795, lecture probable)','B'],['Mariage',NT,''],['Décès',NT,'']],'Í',''],
+497:['Anne Marie','Schwartzmeyer','','née vers 1744',[['Naissance','Vers 1744 (51 ans en 1795)','P'],['Mariage',NT,''],['Décès',NT,'']],'Í',''],
+498:['François','Wintzenrieth','','18e siècle',[['Naissance',NT,''],['Mariage',NT,''],['Décès',NT,'']],'Í',''],
+499:['Rosine','Saner','','18e siècle',[['Naissance',NT,''],['Mariage',NT,''],['Décès',NT,'']],'Í','Nom de lecture incertaine.'],
+500:['Jean Georges','Schaetzlé','Cultivateur','né vers 1733',[['Naissance','Vers 1733 (64 ans en 1797)','P'],['Mariage',NT,''],['Décès',NT,'']],'Ã',''],
+501:['Catherine','Bedert','','18e siècle',[['Naissance',NT,''],['Mariage',NT,''],['Décès',NT,'']],'Ã','Nom de lecture probable.'],
+502:['Mathias','Meistermann','Vigneron','né vers 1741',[['Naissance','Vers 1741 (56 ans en 1797)','P'],['Mariage','28 janvier 1765, Pfaffenheim, d\'après l\'index ; fiançailles le 12 janvier','P'],['Décès',NT,'']],'ÃÅÝ',''],
+503:['Apolline','Flesch','','morte avant 1797',[['Naissance',NT,''],['Mariage','28 janvier 1765, Pfaffenheim, d\'après l\'index ; fiançailles le 12 janvier','P'],['Décès','Avant le 30 octobre 1797','P']],'ÃÅÝ',''],
+504:['Protais','Birgaentzlen','','18e siècle',[['Naissance',NT,''],['Mariage',NT,''],['Décès',NT,'']],'Ì',''],
+505:['Thérèse','Ofloss','','morte avant 1791',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Avant le 10 janvier 1791','P']],'Ì','Nom de lecture incertaine.'],
+506:['Michel','Leist','','mort avant 1791',[['Naissance',NT,''],['Mariage','23 mai 1746, Pfaffenheim, jour de lecture probable','P'],['Décès','Avant le 10 janvier 1791','P']],'ÌØ',''],
+507:['Catherine','Grass','','morte avant 1791',[['Naissance',NT,''],['Mariage','23 mai 1746, Pfaffenheim, jour de lecture probable','P'],['Décès','Avant le 10 janvier 1791','P']],'ÌØ',''],
+1004:['Mathias','Meistermann','','mort avant 1765',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Avant le 12 janvier 1765','P']],'Å',''],
+1005:['Elisabeth','Beckert','','morte avant 1765',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Avant le 12 janvier 1765','P']],'Å','Nom de lecture probable.'],
+1006:['Georges','Flesch','','vivant en 1765',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Non trouvé ; non dit défunt le 12 janvier 1765','']],'Å',''],
+1007:['Marguerite','Bayer','','morte avant 1765',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Avant le 12 janvier 1765','P']],'Å',''],
+1012:['Nicolas','Leist','','18e siècle',[['Naissance',NT,''],['Mariage',NT,''],['Décès',NT,'']],'Ø','Prénom de lecture probable.'],
+1014:['Martin','Grass','','mort avant 1746',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Avant mai 1746','P']],'Ø',''],
+56:['Henri Joseph','Decoin','Jardinier','1829 – 1903',[['Naissance', '28 avril 1829, Achicourt (Pas-de-Calais)', 'H'],['Mariage', '29 juillet 1856, Wanquetin', 'H'],['Décès', '7 septembre 1903, Wanquetin (Pas-de-Calais)', 'H']],'Ž','Hypothèse : personne et filiation connues seulement par un arbre Geneanet, aucun acte lu.'],
+57:['Elisabeth Joseph','Regnier','','1824 – 1903',[['Naissance', '1824', 'H'],['Mariage', '29 juillet 1856, Wanquetin', 'H'],['Décès', '1903', 'H']],'Ž','Hypothèse : personne et filiation connues seulement par un arbre Geneanet, aucun acte lu.'],
+58:['Louis Joseph Hubert','Cauchy','','1822 – 1894',[['Naissance', '28 mars 1822', 'H'],['Mariage', '13 avril 1857, Wanquetin', 'H'],['Décès', '22 décembre 1894, Wanquetin (Pas-de-Calais)', 'H']],'Ž','Hypothèse : personne et filiation connues seulement par un arbre Geneanet, aucun acte lu.'],
+59:['Joséphine Josèphe','Varet','','1829 – 1891',[['Naissance','Noyelle-Vion (Pas-de-Calais), acte du 2 février 1829','B'],['Mariage', '13 avril 1857, Wanquetin', 'H'],['Décès', '1891', 'H']],'ŽŘ','Sa naissance figure dans le relevé FamilySearch ; son mariage et son lien avec Alphonsine reposent encore sur un arbre Geneanet.'],
+120:['Père','non nommé','','',[],'Ć','Le relevé du décès de Godefroy Joseph Codevelle ne nomme que sa mère.'],
+121:['Elisabeth','Codevelle','','18e – 19e siècle',[['Naissance',NT,''],['Mariage',NT,''],['Décès',NT,'']],'Ć',''],
+122:['Antoine Théodore Joseph','Hornez','','né vers 1796',[['Naissance','Vers 1796, d\'après son mariage','B'],['Mariage','14 mai 1823, Hallines','B'],['Décès',NT,'']],'ŃŁŹ',''],
+123:['Augustine Sophie','Lecreux','','vers 1795 – 1842',[['Naissance','Vers 1794 à 1796, selon les actes','B'],['Mariage','14 mai 1823, Hallines','B'],['Décès','Décembre 1842, Hallines (acte du 2)','B']],'ŃŁŹĞ',''],
+52:['Théodore','Barbery','Journalier, puis cultivateur','né en 1825',[['Naissance','24 janvier 1825, Genouilly, la Forge','P'],['Mariage','20 décembre 1848, Genouilly','P'],['Décès','Non trouvé ; vivant le 19 novembre 1881','']],'43UZ','Nom écrit « Barbry » ou « Barberi » dans les actes.'],
+53:['Marguerite Esther','Charbonnier','Ménagère','née en 1832',[['Naissance','14 avril 1832, Genouilly','P'],['Mariage','20 décembre 1848, Genouilly','P'],['Décès','Non trouvé ; vivante le 19 novembre 1881','']],'53UZ','Appelée Marguerite à son mariage et Esther dans les actes de son fils.'],
+54:['Silvain','Belliard','Journalier, puis épicier','1834 – 1880',[['Naissance','12 juillet 1834, Maray (Loir-et-Cher)','P'],['Mariage','11 octobre 1859, Genouilly','P'],['Décès','15 septembre 1880, Genouilly','P']],'21VZ',''],
+55:['Marie','Auger','Ménagère','née en 1837',[['Naissance','3 septembre 1837, Genouilly, la Coudre','P'],['Mariage','11 octobre 1859, Genouilly','P'],['Décès','Non trouvé ; vivante le 19 novembre 1881','']],'62VZ',''],
+104:['Pierre','Barbery','Tisserand','né en 1791',[['Naissance','6 novembre 1791, Genouilly, d\'après son mariage','P'],['Mariage','24 juin 1822, Genouilly','P'],['Décès','Non trouvé ; vivant le 20 décembre 1848','']],'843','Nom écrit « Barbry » en 1822 et 1825. Sa date de naissance vient d\'un acte de notoriété dressé pour le mariage.'],
+105:['Madeleine','Bourdin','Domestique en 1822','née en 1801',[['Naissance','2 janvier 1801 (12 nivôse an IX), Graçay, d\'après son mariage','P'],['Mariage','24 juin 1822, Genouilly','P'],['Décès','Non trouvé ; vivante le 20 décembre 1848','']],'843',''],
+106:['Etienne','Charbonnier','Tisserand','né vers 1804',[['Naissance','Vers 1804 (28 ans en 1832), lieu non trouvé','P'],['Mariage','Non trouvé ; avant avril 1832',''],['Décès','Non trouvé ; vivant le 20 décembre 1848','']],'53',''],
+107:['Solange','Pierre','','née vers 1804',[['Naissance','Vers 1804 (28 ans en 1832), lieu non trouvé','P'],['Mariage','Non trouvé ; avant avril 1832',''],['Décès','Non trouvé ; vivante le 20 décembre 1848','']],'53','Pierre est ici son nom de famille.'],
+108:['François','Belliard','Cultivateur','mort avant 1859',[['Naissance',NT,''],['Décès','Avant le 11 octobre 1859 ; acte de juin 1839 à Dun-le-Poëlier (Indre), mois à vérifier','P']],'21',''],
+109:['Anne','Mouchet','Ménagère','vivante en 1859',[['Naissance',NT,''],['Décès','Entre le 11 octobre 1859 et le 15 septembre 1880','P']],'21',''],
+110:['François','Auger','Domestique, puis cultivateur','né en 1807',[['Naissance','4 janvier 1807, Graçay, section de Coulon','P'],['Mariage','12 octobre 1831, Genouilly','P'],['Décès','Non trouvé ; vivant le 11 octobre 1859','']],'ç762','Nom écrit « Augé » en 1831 et 1837.'],
+111:['Marie','Rousseau','Ménagère','née en 1816',[['Naissance','25 juin 1816, Genouilly, la Coudre','P'],['Mariage','12 octobre 1831, Genouilly, à 15 ans','P'],['Décès','Non trouvé ; vivante le 11 octobre 1859','']],'é762',''],
+208:['Pierre','Barbery','','mort avant 1819',[['Naissance',NT,''],['Décès','Avant août 1819 ; le mariage de son fils donne le 30 novembre 1802 (9 frimaire an XI) à Genouilly, acte non trouvé','P']],'8è',''],
+209:['Françoise','Gougué','','vers 1763 – 1819',[['Naissance','Vers 1763 (56 ans en 1819), Genouilly','P'],['Décès','12 août 1819, Genouilly, la Forge','P']],'8è','Son fils Pierre déclare son décès.'],
+210:['Silvain','Bourdin','Vigneron','né vers 1780',[['Naissance','Vers 1780 (42 ans en 1822, âge à vérifier)','P'],['Décès','Non trouvé ; vivant le 24 juin 1822 à Graçay','']],'8',''],
+211:['Madeleine','Meunier','','vivante en 1822',[['Naissance',NT,''],['Décès','Non trouvé ; vivante le 24 juin 1822','']],'8',''],
+220:['Pierre','Auger','Journalier','vivant en 1831',[['Naissance',NT,''],['Décès','Non trouvé ; vivant le 12 octobre 1831 à Graçay','']],'7çà','Nom écrit « Augé » ou « Aujay ».'],
+221:['Anne','Béranger','','vers 1772 – 1807',[['Naissance','Vers 1772 (35 ans en 1807), Coulon','P'],['Décès','20 janvier 1807, Graçay, section de Coulon','P']],'7çà','Morte seize jours après la naissance de François. Elle est appelée Marie dans l\'acte de naissance.'],
+222:['Silvain','Rousseau','Manœuvre et laboureur','vers 1759 – 1828',[['Naissance','Entre 1759 et 1764 selon les actes, Argy (Indre)','P'],['Mariage','Non trouvé ; second mariage pour lui',''],['Décès','21 novembre 1828, Genouilly, la Coudre','P']],'79é',''],
+223:['Solange','Favereau','','vivante en 1831',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Non trouvé ; vivante le 12 octobre 1831 à la Coudre','']],'79é','Nom écrit « Favrot » en 1816.'],
+68:['Dominique','Cau','Cultivateur','né vers 1782',[['Naissance','Vers 1782 (29 ans en 1811)',''],['Mariage','Non trouvé ; avant le 1er juin 1811',''],['Décès','Avant le 10 mai 1876','P']],'dc',''],
+69:['Jeanne Marie','Lac','','morte avant 1876',[['Naissance',NT,''],['Mariage','Non trouvé ; avant le 1er juin 1811',''],['Décès','Avant le 10 mai 1876','P']],'dc',''],
+72:['Innocent','Cazaux','Maçon','mort en 1821',[['Naissance',NT,''],['Mariage',NT,''],['Décès','4 août 1821, Beaucens, à plus de 60 ans','P']],'qr','Surnommé « Sioros » ou « Baile ».'],
+73:['Marie','Haurou','','vers 1754 – 1834',[['Naissance','Vers 1754 (80 ans en 1834)',''],['Mariage',NT,''],['Décès','30 novembre 1834, Beaucens','P']],'qs','Dite « Bayle ».'],
+74:['Jacques','Poueymiro','Cabaretier, cultivateur','vers 1777 – 1827',[['Naissance','Vers 1777 (50 ans en 1827)',''],['Mariage',NT,''],['Décès','4 octobre 1827, Villelongue','P']],'qt',''],
+75:['Marie','Ducasse','Ménagère','vivante en 1836',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Non trouvé ; vivante le 9 novembre 1836','']],'qt',''],
+76:['Jean Bernard','Sens-Jouanot','Cultivateur','né vers 1787',[['Naissance','Vers 1787 (25 ans en 1812)',''],['Mariage',NT,''],['Décès','Avant le 8 août 1875','P']],'n',''],
+77:['Jeanne Marie','Viarrieu','Ménagère','morte avant 1875',[['Naissance',NT,''],['Mariage',NT,''],['Décès','Avant le 8 août 1875','P']],'n',''],
+80:['Etienne','Cambus','Tailleur d\'habits','vivant en 1834',[['Naissance',NT,''],['Décès','Non trouvé ; vivant le 31 décembre 1834','']],'NP',''],
+81:['Marie','Tatareau','','vivante en 1834',[['Naissance',NT,''],['Décès','Non trouvé ; vivante le 31 décembre 1834','']],'NP',''],
+82:['Pierre','Bourdin','Cultivateur','vers 1761 – 1826',[['Naissance','Vers 1761 (48 ans en 1809)','P'],['Décès','5 janvier 1826, d\'après le mariage de sa fille','P']],'QN',''],
+83:['Jeanne','Bonzom','','née vers 1768',[['Naissance','Vers 1768 (41 ans en 1809)','P'],['Décès','Non trouvé ; vivante le 31 décembre 1834','']],'QN','Ou Bouzom : le n et le u ne se distinguent pas dans l\'écriture.'],
+84:['François','Cancel','Boulanger','vers 1763 – 1832',[['Naissance','Vers 1763 (52 ans en 1815)','P'],['Décès','22 octobre 1832, Campagne-sur-Arize, d\'après le mariage de son fils','P']],'RO',''],
+85:['Anne','Capdefosse','','morte en 1832',[['Naissance',NT,''],['Décès','30 août 1832, Campagne-sur-Arize, d\'après le mariage de son fils','P']],'RO',''],
+86:['Jean','Pons','Cultivateur','vivant en 1839',[['Naissance',NT,''],['Décès','Non trouvé ; vivant le 25 juillet 1839','']],'SO',''],
+87:['Jeanne','Bergé','','vivante en 1839',[['Naissance',NT,''],['Décès','Non trouvé ; vivante le 25 juillet 1839','']],'SO','']};
+const LV={P:'Prouvé',B:'Probable',H:'Hypothèse',D:'Déclaré'},COL={4:'#ffd35c',5:'#ffa184',6:'#9bdcf7',7:'#e6c1f5'};
+// Famille proche : id -> [prénom, nom, sexe, dates courtes, lien, parents]. Jour et mois de naissance non affichés (personnes vivantes).
+const F={
+iris:['Iris','Pélieu','f','née en 1979','Sœur d\'Eric',[2,3]],
+ghislain:['Ghislain','Pélieu','m','né en 1985','Frère d\'Eric',[2,3]],
+melodie:['Mélodie','Grezes','f','née en 1981','Conjointe d\'Eric',[]],
+guillaume:['Guillaume','Lamps','m','né en 1979','Ex-époux d\'Iris',[]],
+wei:['Wei','Bay','f','née en 1994','Conjointe de Ghislain',[]],
+zelie:['Zélie','Pélieu','f','née en 2011','Fille d\'Eric',[1,'melodie']],
+sacha:['Sacha','Pélieu','m','né en 2014','Fils d\'Eric',[1,'melodie']],
+mona:['Mona','Pélieu','f','née en 2016','Fille d\'Eric',[1,'melodie']],
+eloi:['Éloi','Lamps','m','né en 2011','Fils d\'Iris',['guillaume','iris']],
+armand:['Armand','Lamps','m','né en 2013','Fils d\'Iris',['guillaume','iris']],
+noan:['Noan','Pélieu','m','né en 2016','Fils de Ghislain',['ghislain','wei']]};
+const MATE={1:'melodie',melodie:1,iris:'guillaume',guillaume:'iris',ghislain:'wei',wei:'ghislain'},BROOD=['iris',1,'ghislain'];
+const pid=v=>v in F?v:+v,ok=n=>!!(F[n]||D[n]),male=n=>F[n]?F[n][2]=='m':n==1||n%2==0;
+const par=n=>F[n]?F[n][5]:[2*n,2*n+1].filter(k=>D[k]),mateOf=n=>MATE[n]||(n>1&&D[n^1]?n^1:0);
+const kids=n=>n==2||n==3?BROOD:n>3?[n>>1]:Object.keys(F).filter(k=>F[k][5].includes(n));
+const sibs=n=>{const p=par(n);return p[0]?kids(p[0]).filter(k=>k!=n):[]};
+const mateLab=n=>n=='iris'?'Ex-époux':n=='guillaume'?'Ex-épouse':n>>1==41?'Autre parent':male(n)?'Conjointe':'Conjoint';
+const when=n=>F[n]?F[n][3]:D[n][3];
+const $=i=>document.getElementById(i),gen=n=>31-Math.clz32(n),name=n=>F[n]?F[n][0]+' '+F[n][1]:(D[n][0]+' '+D[n][1]).trim(),unk=n=>false,brief=n=>{const l=name(n),g=D[n][0].split(' ');return l.length<19||unk(n)?l:g[0]+' '+D[n][1]};
+const color=n=>{if(F[n])return n=='iris'||n=='ghislain'?'#fff':'#cfe6d6';while(n>7)n>>=1;return COL[n]||'#fff'};
+const under=(n,f)=>{while(n>f)n>>=1;return n==f};
+const kin=n=>{if(F[n])return F[n][4];const k=gen(n),m=n%2==0;if(!k)return'Départ de l\'arbre';if(k==1)return(m?'Père':'Mère')+' d\'Eric';const t='arrière-'.repeat(k-2)+(m?'grand-père':'grand-mère');return t[0].toUpperCase()+t.slice(1)+' d\'Eric'};
+let sel=1,foc=1,whole=false,z=1;
+const st=$('stage'),tr=$('tree');
+function draw(center){
+ const W=st.clientWidth,H=st.clientHeight,small=W<620,home=foc==1,depth=whole?9:small||home?2:3,s=z;
+ const pos={},leaves=[];let deep=0;
+ const walk=(n,k)=>{deep=Math.max(deep,k);const has=D[2*n]&&k<depth;let y;
+  if(has){const a=walk(2*n,k+1);y=D[2*n+1]?(a+walk(2*n+1,k+1))/2:a}else{y=leaves.length;leaves.push(n)}
+  pos[n]={k,y};return y};
+ walk(foc,0);
+ const pad=26,cols=deep+1+(home?1:0),ph=Math.max((whole?66:74)*s,whole?0:Math.min(150,(H-110)/leaves.length)*Math.min(s,1)),cw=Math.max((small&&!whole?176:whole?226:200)*s,whole?0:Math.min(330*s,(W-2*pad-20)/cols)),w=Math.min(cw-44*Math.min(1,s),250*s),h=54*s;
+ const tw=pad*2+20+cols*cw,th=Math.max(leaves.length*ph+110,home?560*s:0),top=Math.max(0,(Math.max(H,th)-leaves.length*ph-110)/2)+20;
+ tr.style.width=Math.max(tw,1)+'px';tr.style.height=Math.max(th+20,H-4)+'px';tr.style.fontSize=15*s+'px';
+ const X=n=>pad+(pos[n].k+(home?1:0))*cw,Y=n=>top+pos[n].y*ph+ph/2;
+ let links='',hot='',cards='';const XY={};
+ for(const q in pos){const n=+q,x=X(n),y=Y(n);
+  if(n!=foc){const c=n>>1,x0=X(c)+w/2,y0=Y(c),x1=x+w/2,mx=X(c)+w+(x-X(c)-w)/2,t=`<path d="M${x0} ${y0}H${mx-10*s}C${mx+6*s} ${y0} ${mx-6*s} ${y} ${mx+12*s} ${y}H${x1}" fill="none" `;
+   links+=t+`stroke="var(--limb)" stroke-width="${Math.max(4,18-gen(n)*2.6)*s}"/>`;
+   if(under(sel,n))hot+=t+`stroke="#fff" stroke-width="${3*s}"/>`}
+  const p=D[n];
+  cards+=`<button class="p${unk(n)?' no':''}" data-n="${n}" aria-pressed="${n==sel}" style="--c:${color(n)};left:${x}px;top:${y}px;width:${w}px;height:${h}px"><b>${brief(n)}</b><span>${p[3]||(unk(n)?'une piste à vérifier':kin(n))}</span></button>`;
+  if(D[2*n]&&!pos[2*n])cards+=`<button class="more" data-f="${n}" aria-label="Remonter les ancêtres de ${name(n)}" style="left:${x+w+6}px;top:${y}px">›</button>`}
+ if(home){const x0=X(1),y1=Y(1),R=62*s,pl=(n,x,y)=>{XY[n]=[x,y];cards+=`<button class="p" data-n="${n}" aria-pressed="${n==sel}" style="--c:${color(n)};left:${x}px;top:${y}px;width:${w}px;height:${h}px"><b>${name(n)}</b><span>${when(n)}</span></button>`},
+   ln=(d,k)=>links+=`<path d="${d}" fill="none" stroke="var(--limb)" stroke-width="${k*s}"/>`;
+  for(const [n,m,o,ks] of [['iris','guillaume',-2.65,[['eloi',-2.65],['armand',-1.65]]],[1,'melodie',0,[['zelie',-.5],['sacha',.5],['mona',1.5]]],['ghislain','wei',2.65,[['noan',3.15]]]]){
+   const y=y1+o*R,mid=y+R/2;
+   if(n!=1){pl(n,x0,y);const a=x0+w,g=a+(cw-w)/2-8*s;ln(`M${a-9} ${y}C${g} ${y} ${a} ${y1} ${g+8*s} ${y1}`,9)}
+   pl(m,x0,y+R);ln(`M${x0+w/2} ${y}V${y+R}`,8);
+   for(const [k,q] of ks){const ky=y1+q*R,xk=x0-cw;pl(k,xk,ky);const a=xk+w;ln(`M${a-9} ${ky}C${a+(cw-w)*.6} ${ky} ${a+(cw-w)*.35} ${mid} ${x0+14*s} ${mid}`,6)}}}
+ tr.innerHTML=`<svg width="100%" height="100%" aria-hidden="true">${links}${hot}</svg>`+cards;
+ if(center){const c=pos[sel]?sel:foc,q=XY[sel]||[X(c),Y(c)];st.scrollLeft=whole||!home&&pos[c].k?q[0]+w/2-W/2:0;st.scrollTop=(XY[sel]||home&&!whole?Y(1)+31*s:q[1])-H/2}
+ const path=[];for(let n=foc;n;n>>=1)path.unshift(n);
+ $('path').innerHTML=path.map(n=>`<button data-f="${n}"${n==foc?' aria-current="true"':''}>${name(n)}</button>`).join('<span aria-hidden="true">›</span>');
+ $('all').textContent=whole?'Vue par branche':'Arbre entier'}
+function card(){const n=sel,x=F[n],p=x?['','','','',[],'','']:D[n],b=(m,l)=>`<button data-n="${m}"><small>${l}</small>${name(m)}</button>`,pa=par(n),m=mateOf(n),alive=x||n<4;
+ $('card').innerHTML=`<h2>${name(n)}</h2><p class="soft k">${kin(n)}${x?'':' · Sosa '+n}</p>${p[2]?`<p>${p[2]}</p>`:''}`+
+ (!x&&D[2*n]&&n!=foc?`<button class="go" data-f="${n}">Remonter ses ancêtres</button>`:'')+
+ (alive?`<p class="soft">${when(n)?when(n)[0].toUpperCase()+when(n).slice(1)+'. Date complète non affichée.':'Dates non affichées.'}</p>`:'')+
+ (x?'<p class="soft">Informations données par Eric.</p>':'')+
+ (p[4].length?`<dl>${p[4].map(e=>`<div><dt>${e[0]}${e[2]?`<em class="${e[2]}">${LV[e[2]]}</em>`:''}</dt><dd${e[2]?'':' class="soft"'}>${e[1][0].toUpperCase()+e[1].slice(1)}</dd></div>`).join('')}</dl>`:'')+
+ (p[6]?`<p>${p[6]}</p>`:'')+
+ `<div class="dup"><h3>Sa famille</h3><div class="kin">${pa.map(q=>b(q,male(q)?'Père':'Mère')).join('')}${m?b(m,mateLab(n)):''}${kids(n).map(k=>b(k,male(k)?'Fils':'Fille')).join('')}${sibs(n).map(k=>b(k,male(k)?'Frère':'Sœur')).join('')}</div></div>`+
+ (pa.length||unk(n)||x?'':'<p class="soft">Parents non recherchés pour l\'instant.</p>')+
+ (p[5]?`<h3>Sources</h3><ul>${[...p[5]].map(k=>{const a=A[k];return`<li>${a[2]?`<a href="${a[2]}" target="_blank" rel="noopener">${a[0]}</a>`:a[0]}<br><span class="soft">${a[1]}</span></li>`}).join('')}</ul>`:'');
+ document.querySelector('aside').scrollTop=0}
+// Téléphone : la personne au centre, ses parents et grands-parents au-dessus, ses proches en dessous.
+const mq=matchMedia('(max-width:860px)');
+function phone(){const n=sel,pa=par(n),gp=pa.flatMap(q=>[...par(q),0,0].slice(0,2)),
+ t=(m,two)=>{if(!m)return'<i></i>';const u=unk(m),a=F[m]?F[m][0]:D[m][0].split(' ')[0],l=F[m]?F[m][1]:D[m][1];return`<button data-n="${m}" class="${u?'no':''}" style="--c:${color(m)}"><b>${u?name(m):two?a+'<br>'+l:name(m)}</b><span>${when(m)||(u?'':'')}</span></button>`},
+ row=(h,l)=>l.length?`<h3>${h}</h3><div class="row">${l.map(m=>t(m)).join('')}</div>`:'',m=mateOf(n),k=kids(n),b=sibs(n);
+ const jg=[0,1].map(i=>gp[2*i]?`<path d="M${50+200*i} 0V4Q${50+200*i} 12 ${100+200*i} 12T${150+200*i} 4V0M${100+200*i} 10V22"/>`:'').join('');
+ $('fam').innerHTML=(gp.some(Boolean)?`<div class="g4">${gp.map(m=>t(m,1)).join('')}</div><svg viewBox="0 0 400 22" preserveAspectRatio="none" aria-hidden="true">${jg}</svg>`:'')+
+ (pa.length?`<div class="g2">${pa.map(m=>t(m,1)).join('')}</div><svg viewBox="0 0 400 22" preserveAspectRatio="none" aria-hidden="true"><path d="M100 0V4Q100 12 200 12T300 4V0M200 10V22"/></svg>`:'')+
+ `<div class="me" style="--c:${color(n)}"><b>${name(n)}</b><span>${kin(n)}${F[n]?'':' · Sosa '+n}</span>${when(n)?`<span>${when(n)}</span>`:''}</div>`+
+ row(mateLab(n),m?[m]:[])+row(k.length>1?'Enfants':'Enfant',k)+row(b.length>1?'Frères et sœurs':b[0]&&male(b[0])?'Frère':'Sœur',b);
+ const path=[];if(F[n])path.push(1,n);else for(let q=n;q;q>>=1)path.unshift(q);
+ $('path').innerHTML=path.map(q=>`<button data-n="${q}"${q==n?' aria-current="true"':''}>${name(q)}</button>`).join('<span aria-hidden="true">›</span>');
+ $('path').scrollLeft=9999}
+function fillList(){const g=[['Enfants et neveux',['zelie','sacha','mona','eloi','armand','noan']],['Eric, sa sœur, son frère et leurs conjoints',[1,'melodie','iris','guillaume','ghislain','wei']]],T=['Parents','Grands-parents','Arrière-grands-parents'];
+ for(let k=1;k<10;k++){const l=Object.keys(D).map(Number).filter(n=>gen(n)==k&&!unk(n));if(l.length)g.push([T[k-1]||(k+1)+'e génération',l])}
+ $('list').innerHTML=g.map(([h,l])=>`<h3>${h}</h3>`+l.map(n=>`<button data-n="${n}" style="--c:${color(n)}"><i></i><b>${name(n)}</b><span>${when(n)}</span></button>`).join('')).join('')}
+const mode=l=>{document.body.classList.toggle('lst',l);$('b1').setAttribute('aria-pressed',!l);$('b2').setAttribute('aria-pressed',l);scrollTo(0,0)};
+const render=c=>mq.matches?phone():draw(c),hash=(n,push)=>{try{history[push&&mq.matches?'pushState':'replaceState'](null,'',F[n]?'#'+n:'#sosa-'+n)}catch(e){}};
+const reach=()=>foc==1?2:3;
+function pick(n,push=true){if(!ok(n))return;const same=n==sel;sel=n;let far=false;
+ if(mq.matches){if(push&&!same)hash(n,1);whole=false;foc=F[n]?1:n;mode(false);phone();card();return}
+ if(F[n]){if(foc!=1){foc=1;far=true}}else
+ if(!whole&&!(under(n,foc)&&gen(n)-gen(foc)<=reach())){foc=n;for(let i=0;i<2&&foc>1;i++)foc>>=1;far=true}
+ if(push)hash(n);
+ const l=st.scrollLeft,t=st.scrollTop;draw(far||whole&&!push);if(!far&&push){st.scrollLeft=l;st.scrollTop=t}card()}
+function focus(n){whole=false;foc=n;sel=n;hash(n);render(true);card()}
+let moved=false;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-n],[data-f]');if(!b||moved)return;
+ if(b.dataset.f)focus(+b.dataset.f);else{pick(pid(b.dataset.n));if(whole&&!b.closest('#tree'))draw(true)}});
+$('all').onclick=()=>{whole=!whole;z=whole?.8:1;if(whole)foc=1;else{foc=F[sel]?1:sel;for(let i=0;i<2&&foc>1;i++)foc>>=1}draw(true);card()};
+const zoom=f=>{z=Math.min(1.6,Math.max(.4,z*f));draw(true)};
+$('in').onclick=()=>zoom(1.2);$('out').onclick=()=>zoom(1/1.2);
+const list=[...Object.keys(F),...Object.keys(D).map(Number).filter(n=>!unk(n))];
+$('b1').onclick=()=>mode(false);$('b2').onclick=()=>mode(true);fillList();mq.addEventListener('change',()=>{mode(false);if(!mq.matches){foc=F[sel]?1:sel;for(let i=0;i<2&&foc>1;i++)foc>>=1}render(true);card()});
+$('noms').innerHTML=list.map(n=>`<option value="${name(n)}${F[n]?'':` (${n})`}">`).join('');
+const flat=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const find=go=>{const v=$('q').value,m=v.match(/\((\d+)\)$/);let n=m?+m[1]:Object.keys(F).find(k=>name(k)==v);if(!n&&go&&v.trim())n=list.find(i=>flat(v).split(/\s+/).every(w=>flat(name(i)).includes(w)));
+ if(n&&ok(n)){$('q').value='';$('q').placeholder='Chercher un nom';pick(n);render(true);if(mq.matches)$('q').blur()}else if(go&&v.trim()){$('q').value='';$('q').placeholder='Aucun résultat'}};
+$('q').addEventListener('input',()=>find(false));$('q').addEventListener('keydown',e=>{if(e.key=='Enter')find(true)});
+let d0=null;
+st.addEventListener('pointerdown',e=>{moved=false;if(e.pointerType=='mouse'&&e.button==0)d0=[e.clientX,e.clientY,st.scrollLeft,st.scrollTop]});
+addEventListener('pointermove',e=>{if(!d0)return;const x=e.clientX-d0[0],y=e.clientY-d0[1];if(Math.abs(x)+Math.abs(y)>6){moved=true;st.classList.add('drag')}if(moved){st.scrollLeft=d0[2]-x;st.scrollTop=d0[3]-y}});
+addEventListener('pointerup',()=>{d0=null;st.classList.remove('drag');setTimeout(()=>moved=false)});
+st.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom(e.deltaY<0?1.1:1/1.1)}},{passive:false});
+const fromHash=()=>{const h=location.hash.slice(1),m=h.match(/^sosa-(\d+)$/);pick(F[h]?h:m&&D[m[1]]?+m[1]:1,false)};
+addEventListener('hashchange',fromHash);
+fromHash();
+let last=0;const ro=new ResizeObserver(()=>{if(!mq.matches&&st.clientWidth!=last){last=st.clientWidth;draw(true)}});ro.observe(st);
+}
+</script></body></html>
